@@ -176,6 +176,14 @@
         <h4>Glassly API anahtarın</h4>
         <p class="muted">Glassly'yi kendi uygulamanda kullan. Herkes hesabıyla bir etkin anahtar oluşturabilir. Hesap başına günlük toplam 10, dakikada 2 istek; yanıt başına en fazla 512 token. Bu kota normal sohbetten ayrıdır. Başarısız denemeler de sayılır; anahtarı değiştirmek kotayı yenilemez. Günlük hak Türkiye saatiyle gece yarısı yenilenir.</p>
         <div class="row"><input class="field" id="apiKeyName" placeholder="Kime verilecek? Örn. Ahmet'in uygulaması" maxlength="60" /><button class="btn sm" id="apiKeyCreate">Anahtar oluştur</button></div>
+        <div id="apiDev" hidden>
+          <p class="muted">Geliştirici: istediğin kadar anahtar oluşturabilirsin. Boş ya da 0 bıraktığın sınır kapalı olur, yani sınırsız.</p>
+          <div class="row">
+            <input class="field" id="apiDaily" type="number" min="0" inputmode="numeric" placeholder="Günlük istek (boş = sınırsız)" aria-label="Günlük istek sınırı" />
+            <input class="field" id="apiMinute" type="number" min="0" inputmode="numeric" placeholder="Dakikada istek (boş = sınırsız)" aria-label="Dakikalık istek sınırı" />
+            <input class="field" id="apiTokens" type="number" min="0" max="8192" inputmode="numeric" placeholder="Yanıt tokenı (boş = 8192)" aria-label="Yanıt token sınırı" />
+          </div>
+        </div>
         <div id="apiKeySecret" hidden>
           <p>Anahtarı şimdi kopyala. Tamamı bir daha gösterilmez; yalnızca güvendiğin kişiye ver.</p>
           <input class="field" id="apiKeyValue" readonly aria-label="Yeni API anahtarı" />

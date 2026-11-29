@@ -735,10 +735,12 @@ async function loadDev() {
     devUsers = u.users; drawUsers();
   } catch (e) { toast(e.message, 'err'); }
 }
+const lim = (v, unit) => v ? `${v.toLocaleString('tr-TR')} ${unit}` : 'sınırsız';
 async function loadApiKeys() {
   try {
     const j = await api('GET', '/auth/api-keys');
-    $('#apiKeys').innerHTML = j.keys.length ? j.keys.map(k => `<div class="u"><div style="min-width:0;flex:1"><b>${esc(k.name)}</b><small class="muted" style="display:block;overflow-wrap:anywhere">${esc(k.prefix)}… · ${k.used}/10 bugün · ${k.revoked ? 'İptal edildi' : 'Etkin'}</small></div>${k.revoked ? '' : `<button class="btn sm ghost" data-revoke-key="${esc(k.id)}">İptal et</button>`}</div>`).join('') : '<p class="muted">Henüz API anahtarı yok.</p>';
+    $('#apiDev').hidden = !j.dev;
+    $('#apiKeys').innerHTML = j.keys.length ? j.keys.map(k => `<div class="u"><div style="min-width:0;flex:1"><b>${esc(k.name)}</b><small class="muted" style="display:block;overflow-wrap:anywhere">${esc(k.prefix)}… · ${k.dev ? `bugün ${k.used} · günlük ${lim(k.daily, 'istek')} · dakikada ${lim(k.perMinute, 'istek')} · yanıt ${lim(k.maxTokens, 'token')}` : `${k.used}/10 bugün`} · ${k.revoked ? 'İptal edildi' : 'Etkin'}</small></div>${k.revoked ? '' : `<button class="btn sm ghost" data-revoke-key="${esc(k.id)}">İptal et</button>`}</div>`).join('') : '<p class="muted">Henüz API anahtarı yok.</p>';
   } catch (e) { toast(e.message, 'err'); }
 }
 $('#apiKeyCreate').addEventListener('click', async () => {
@@ -746,7 +748,9 @@ $('#apiKeyCreate').addEventListener('click', async () => {
   if (!name) return toast('Anahtar için bir ad yaz.', 'err');
   const b = $('#apiKeyCreate'); b.disabled = true;
   try {
-    const j = await api('POST', '/auth/api-keys', { name });
+    const body = { name };
+    if (!$('#apiDev').hidden) Object.assign(body, { daily: $('#apiDaily').value, perMinute: $('#apiMinute').value, maxTokens: $('#apiTokens').value });
+    const j = await api('POST', '/auth/api-keys', body);
     $('#apiKeyValue').value = j.key; $('#apiKeySecret').hidden = false; $('#apiKeyName').value = '';
     loadApiKeys();
   } catch (e) { toast(e.message, 'err'); }

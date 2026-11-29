@@ -41,8 +41,18 @@ const SCHEMA = [
 const COLUMNS = [
   `ALTER TABLE messages ADD COLUMN meta TEXT NOT NULL DEFAULT ''`,
   `ALTER TABLE messages ADD COLUMN ext TEXT`,
+  // Geliştirici anahtarları: admin=1, dmax/mmax/tmax = günlük/dakikalık istek ve yanıt token sınırı (0 = sınırsız)
+  `ALTER TABLE api_keys ADD COLUMN admin INTEGER NOT NULL DEFAULT 0`,
+  `ALTER TABLE api_keys ADD COLUMN dmax INTEGER NOT NULL DEFAULT 0`,
+  `ALTER TABLE api_keys ADD COLUMN mmax INTEGER NOT NULL DEFAULT 0`,
+  `ALTER TABLE api_keys ADD COLUMN tmax INTEGER NOT NULL DEFAULT 0`,
 ];
-const AFTER = [`CREATE UNIQUE INDEX IF NOT EXISTS messages_ext ON messages(chat_id, ext) WHERE ext IS NOT NULL`];
+const AFTER = [
+  `CREATE UNIQUE INDEX IF NOT EXISTS messages_ext ON messages(chat_id, ext) WHERE ext IS NOT NULL`,
+  // Normal kullanıcı: hesap başına tek etkin anahtar. Geliştirici anahtarları bu kuralın dışındadır.
+  `CREATE UNIQUE INDEX IF NOT EXISTS api_key_active_user ON api_keys(uid) WHERE revoked = 0 AND admin = 0`,
+  `DROP INDEX IF EXISTS api_key_active_owner`,
+];
 
 // Kurulum her istekte kendi bağlamında yapılır (Workers'ta bir isteğin başlattığı G/Ç başka istekte beklenemez);
 // başarıyla bitince bir daha çalışmaz.

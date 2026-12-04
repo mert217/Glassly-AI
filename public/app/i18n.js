@@ -3,6 +3,13 @@
   const KEY = 'glassly.lang';
   const L = [['tr','Türkçe'],['en','English'],['de','Deutsch'],['es','Español'],['fr','Français'],['it','Italiano'],['pt','Português'],['ru','Русский'],['uk','Українська'],['pl','Polski'],['nl','Nederlands'],['sv','Svenska'],['cs','Čeština'],['ro','Română'],['hu','Magyar'],['el','Ελληνικά'],['az','Azərbaycanca'],['ar','العربية'],['fa','فارسی'],['he','עברית'],['hi','हिन्दी'],['bn','বাংলা'],['id','Bahasa Indonesia'],['ms','Bahasa Melayu'],['vi','Tiếng Việt'],['th','ไทย'],['ja','日本語'],['ko','한국어'],['zh-CN','简体中文'],['zh-TW','繁體中文']];
   const RTL = ['ar', 'fa', 'he'];
+  // Ülke koduna göre varsayılan dil (konum, sunucudan IP ile alınır; izin istemez)
+  const C = { TR:'tr', CY:'tr', AZ:'az', DE:'de', AT:'de', CH:'de', LI:'de', ES:'es', MX:'es', AR:'es', CO:'es', CL:'es', PE:'es', VE:'es', EC:'es', UY:'es', PY:'es', BO:'es', CR:'es', PA:'es', GT:'es', DO:'es', CU:'es', HN:'es', NI:'es', SV:'es', FR:'fr', LU:'fr', MC:'fr', SN:'fr', CI:'fr', IT:'it', SM:'it', PT:'pt', BR:'pt', AO:'pt', MZ:'pt', RU:'ru', BY:'ru', KZ:'ru', UA:'uk', PL:'pl', NL:'nl', BE:'nl', SE:'sv', CZ:'cs', RO:'ro', MD:'ro', HU:'hu', GR:'el', SA:'ar', AE:'ar', EG:'ar', IQ:'ar', JO:'ar', KW:'ar', QA:'ar', BH:'ar', OM:'ar', YE:'ar', SY:'ar', LB:'ar', LY:'ar', DZ:'ar', MA:'ar', TN:'ar', SD:'ar', IR:'fa', AF:'fa', IL:'he', IN:'hi', BD:'bn', ID:'id', MY:'ms', BN:'ms', VN:'vi', TH:'th', JP:'ja', KR:'ko', CN:'zh-CN', SG:'zh-CN', TW:'zh-TW', HK:'zh-TW', MO:'zh-TW', US:'en', GB:'en', CA:'en', AU:'en', NZ:'en', IE:'en' };
+  // Konumdan dil bul; olmazsa (hata, zaman aşımı, listede yok) null döner
+  const detect = () => new Promise((ok) => {
+    const t = setTimeout(() => ok(null), 3000);
+    nativeFetch('/api/geo', { cache: 'no-store' }).then((r) => r.json()).then((j) => { clearTimeout(t); ok(C[j.country] || null); }).catch(() => { clearTimeout(t); ok(null); });
+  });
   let lang = ''; try { lang = localStorage.getItem(KEY) || ''; } catch {}
   const set = (c) => { try { localStorage.setItem(KEY, c); } catch {} };
 
@@ -78,10 +85,26 @@
     if (!first) o.addEventListener('click', (e) => { if (e.target === o) o.remove(); });
   }
 
-  function boot() {
-    if (!lang) { picker(true); lang = 'tr'; return; }
-    apply();
+  function addGlobe() {
+    if (document.querySelector('.gl-globe')) return;
     const b = document.createElement('button'); b.className = 'gl-globe'; b.type = 'button'; b.textContent = '🌐'; b.title = 'Language'; b.setAttribute('aria-label', 'Language'); b.onclick = () => picker(false); document.body.appendChild(b);
+  }
+  // Ayarlar > Görünüm ve ses içindeki dil listesi (#sLang)
+  function fillSettings() {
+    const sel = document.getElementById('sLang'); if (!sel) return;
+    for (const [c, n] of L) { const o = document.createElement('option'); o.value = c; o.textContent = n; sel.appendChild(o); }
+    sel.value = lang || 'tr';
+    sel.onchange = () => { set(sel.value); location.reload(); };
+  }
+
+  function boot() {
+    fillSettings();
+    if (lang) { apply(); addGlobe(); return; }
+    // İlk açılış: önce konuma göre otomatik ayarla, olmazsa eskisi gibi sor
+    detect().then((c) => {
+      if (c) { lang = c; set(c); apply(); addGlobe(); const sel = document.getElementById('sLang'); if (sel) sel.value = c; }
+      else { picker(true); lang = 'tr'; }
+    });
   }
   window.GlasslyLang = { open: () => picker(false), get: () => lang };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();

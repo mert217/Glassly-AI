@@ -141,6 +141,10 @@ async function webApi(request, p, ctx, { db, acc, S, env }) {
   if (p === '/api/config') {
     return json(200, { googleClientId: env.GLASSLY_GOOGLE_WEB_CLIENT_ID || '', registration: await acc.registrationOpen(), dailyMessages: (await acc.loadDaily()) || null, downloads: DOWNLOADS, repo: `https://github.com/${REPO}` });
   }
+  if (p === '/api/geo') {
+    const country = String(request.cf?.country || request.headers.get('cf-ipcountry') || '').toUpperCase();
+    return new Response(JSON.stringify({ country: /^[A-Z]{2}$/.test(country) ? country : '' }), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+  }
   const im = p.match(/^\/api\/img\/([\w-]{20,64})$/);
   if (im && request.method === 'GET') {
     const r = await db.one('SELECT mime, data FROM images WHERE id = ?', im[1]);

@@ -36,7 +36,7 @@
 
   function translate(dict) {
     const tx = (s) => { const k = s.trim(); const v = k && dict[k]; return v ? s.replace(k, v) : s; };
-    const attrs = ['placeholder', 'title', 'aria-label'];
+    const attrs = ['placeholder', 'title', 'aria-label', 'alt'];
     const fixText = (n) => { const v = tx(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; };
     const fixEl = (el) => { for (const a of attrs) { const v = el.getAttribute?.(a); if (v) { const t = tx(v); if (t !== v) el.setAttribute(a, t); } } };
     const walk = (root) => {
@@ -48,6 +48,7 @@
         if (n.nodeType === 3) { if (!n.parentElement?.closest('code,pre,script,style')) fixText(n); } else fixEl(n);
       }
     };
+    if (document.title) { const t = tx(document.title); if (t !== document.title) document.title = t; }
     walk(document.body);
     new MutationObserver((ms) => {
       for (const m of ms) {
@@ -72,7 +73,8 @@
 .gl-lang .g{overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .gl-lang button{padding:11px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:#fff;font:inherit;cursor:pointer;text-align:start}
 .gl-lang button:hover,.gl-lang button.on{background:rgba(120,140,255,.35);border-color:rgba(160,175,255,.7)}
-.gl-globe{position:fixed;top:10px;inset-inline-end:10px;z-index:9000;width:34px;height:34px;border-radius:50%;border:1px solid rgba(128,128,128,.35);background:rgba(128,128,128,.18);backdrop-filter:blur(8px);cursor:pointer;font-size:16px;line-height:1}`;
+.gl-globe{position:fixed;top:10px;inset-inline-end:10px;z-index:9000;width:34px;height:34px;border-radius:50%;border:1px solid rgba(128,128,128,.35);background:rgba(128,128,128,.18);backdrop-filter:blur(8px);cursor:pointer;font-size:16px;line-height:1}
+.gl-globe.in-nav{position:static;flex:none;margin-inline:4px}`;
   document.head.appendChild(css);
 
   function picker(first) {
@@ -87,7 +89,10 @@
 
   function addGlobe() {
     if (document.querySelector('.gl-globe')) return;
-    const b = document.createElement('button'); b.className = 'gl-globe'; b.type = 'button'; b.textContent = '🌐'; b.title = 'Language'; b.setAttribute('aria-label', 'Language'); b.onclick = () => picker(false); document.body.appendChild(b);
+    const b = document.createElement('button'); b.className = 'gl-globe'; b.type = 'button'; b.textContent = '🌐'; b.title = 'Language'; b.setAttribute('aria-label', 'Language'); b.onclick = () => picker(false);
+    // Tanıtım sayfasında menünün içine, uygulamada sağ üste koy
+    const nav = document.querySelector('header.nav nav');
+    if (nav) { b.classList.add('in-nav'); nav.insertBefore(b, nav.lastElementChild); } else document.body.appendChild(b);
   }
   // Ayarlar > Görünüm ve ses içindeki dil listesi (#sLang)
   function fillSettings() {
@@ -100,6 +105,8 @@
   function boot() {
     fillSettings();
     if (lang) { apply(); addGlobe(); return; }
+    // Arama motoru ve reklam tarayıcıları kaynak dilde (Türkçe) görsün
+    if (/bot|crawl|spider|slurp|mediapartners|adsbot|lighthouse|headless/i.test(navigator.userAgent)) return;
     // İlk açılış: önce konuma göre otomatik ayarla, olmazsa eskisi gibi sor
     detect().then((c) => {
       if (c) { lang = c; set(c); apply(); addGlobe(); const sel = document.getElementById('sLang'); if (sel) sel.value = c; }

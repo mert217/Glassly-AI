@@ -74,7 +74,7 @@
 .gl-lang button{padding:11px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:#fff;font:inherit;cursor:pointer;text-align:start}
 .gl-lang button:hover,.gl-lang button.on{background:rgba(120,140,255,.35);border-color:rgba(160,175,255,.7)}
 .gl-globe{position:fixed;top:10px;inset-inline-end:10px;z-index:9000;width:34px;height:34px;border-radius:50%;border:1px solid rgba(128,128,128,.35);background:rgba(128,128,128,.18);backdrop-filter:blur(8px);cursor:pointer;font-size:16px;line-height:1}
-.gl-globe.in-nav{position:static;flex:none;margin-inline:4px}`;
+.gl-globe.in-nav{position:static;flex:none;margin-inline:4px;width:auto;height:34px;padding:0 12px;border-radius:999px;font-size:13px;color:inherit;font-family:inherit;white-space:nowrap}`;
   document.head.appendChild(css);
 
   function picker(first) {
@@ -92,7 +92,7 @@
     const b = document.createElement('button'); b.className = 'gl-globe'; b.type = 'button'; b.textContent = '🌐'; b.title = 'Language'; b.setAttribute('aria-label', 'Language'); b.onclick = () => picker(false);
     // Tanıtım sayfasında menünün içine, uygulamada sağ üste koy
     const nav = document.querySelector('header.nav nav');
-    if (nav) { b.classList.add('in-nav'); nav.insertBefore(b, nav.lastElementChild); } else document.body.appendChild(b);
+    if (nav) { b.classList.add('in-nav'); b.textContent = '🌐 Language'; b.title = 'Dil / Language'; nav.insertBefore(b, nav.lastElementChild); } else document.body.appendChild(b);
   }
   // Ayarlar > Görünüm ve ses içindeki dil listesi (#sLang)
   function fillSettings() {

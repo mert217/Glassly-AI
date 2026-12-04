@@ -50,7 +50,7 @@ Anahtar şart değil: `cloudflare` (Workers AI, günlük ücretsiz kota) ve anah
 
 | Değişken | Varsayılan | Açıklama |
 | --- | --- | --- |
-| `GLASSLY_DAILY_LIMIT` | `70` | Günlük mesaj hakkı (geliştirici sınırsız); `0` = herkes sınırsız |
+| `GLASSLY_DAILY_LIMIT` | `50` | Günlük mesaj hakkı (geliştirici sınırsız); `0` = herkes sınırsız |
 | `GLASSLY_TIMEZONE` | `Europe/Istanbul` | Günlük hakkın sıfırlandığı saat dilimi |
 | `GLASSLY_GOOGLE_CLIENT_IDS` | masaüstü istemcisi | Kabul edilen Google istemci kimlikleri (virgüllü) |
 | `GLASSLY_GOOGLE_WEB_CLIENT_ID` | boş | Doluysa web uygulamasında "Google ile devam et" görünür (Google Cloud'da **Web application** türünde istemci, Authorized JavaScript origins: `https://glassly.biz`) |

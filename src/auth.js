@@ -46,7 +46,7 @@ export function createAccounts(db, env) {
   // GLASSLY_ADMINS: virgülle ayrılmış e-postalar. Bu hesaplar yalnızca Google ile doğrulanmışsa geliştirici sayılır.
   const ADMINS = new Set(String(env.GLASSLY_ADMINS || '').split(',').map(normEmail).filter(Boolean));
   const isAdmin = (u) => !!u && ((devEmail && devHash && u.email === normEmail(devEmail)) || (ADMINS.has(u.email) && String(u.provider).includes('google')));
-  const DAILY0 = Number(env.GLASSLY_DAILY_LIMIT ?? 70);
+  const DAILY0 = Number(env.GLASSLY_DAILY_LIMIT ?? 50);
   let DAILY = DAILY0; let dailyAt = 0;
   async function loadDaily() {
     if (Date.now() - dailyAt < 30e3) return DAILY;

@@ -1,8 +1,13 @@
+# Tüm arama motorları ve AdSense botu için genel kurallar
 User-agent: *
 Allow: /
 Disallow: /app/
 Disallow: /api/
 Disallow: /auth/
 Disallow: /admin/
+
+# Google AdSense sayfa denetleyicisi
+User-agent: Mediapartners-Google
+Allow: /
 
 Sitemap: https://glassly.biz/sitemap.xml

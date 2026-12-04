@@ -20,7 +20,7 @@
   // glassly.biz alan adı panelden bağlanır: Settings → Domains & Routes → Add → Custom domain
   "workers_dev": true,
   "vars": {
-    "GLASSLY_DAILY_LIMIT": "70",
+    "GLASSLY_DAILY_LIMIT": "50",
     "GLASSLY_ADMINS": "ahmetmertevci@gmail.com",
     "GLASSLY_IMAGE_LIMIT": "15",
     "GLASSLY_TIMEZONE": "Europe/Istanbul",

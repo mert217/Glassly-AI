@@ -290,6 +290,8 @@ async function webApi(request, p, ctx, { db, acc, S, env }) {
           }
           await send({ type: 'status', text: '' });
         }
+        const uiLang = /^[A-Za-z]{2,3}(-[A-Za-z]{2,4})?$/.test(request.headers.get('x-glassly-lang') || '') ? request.headers.get('x-glassly-lang') : '';
+        if (uiLang && uiLang !== 'tr') notes.push(`Kullanıcının uygulama dili: ${uiLang} (BCP-47). Kullanıcı başka bir dilde yazmadıkça cevaplarını bu dilde ver.`);
         const sys = SYSTEM(me, acc.TZ) + (notes.length ? '\n\n' + notes.join('\n\n') : '');
         let r;
         if (liveImages.length) {

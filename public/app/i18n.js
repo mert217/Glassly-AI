@@ -3,6 +3,8 @@
   const KEY = 'glassly.lang';
   const L = [['tr','Türkçe'],['en','English'],['de','Deutsch'],['es','Español'],['fr','Français'],['it','Italiano'],['pt','Português'],['ru','Русский'],['uk','Українська'],['pl','Polski'],['nl','Nederlands'],['sv','Svenska'],['cs','Čeština'],['ro','Română'],['hu','Magyar'],['el','Ελληνικά'],['az','Azərbaycanca'],['ar','العربية'],['fa','فارسی'],['he','עברית'],['hi','हिन्दी'],['bn','বাংলা'],['id','Bahasa Indonesia'],['ms','Bahasa Melayu'],['vi','Tiếng Việt'],['th','ไทย'],['ja','日本語'],['ko','한국어'],['zh-CN','简体中文'],['zh-TW','繁體中文']];
   const RTL = ['ar', 'fa', 'he'];
+  // Hazır çevrilmiş sayfa (ör. /en/): <html data-static="en">. Kendi içinde çevirme yapmaz, başka dil seçilirse ana sayfaya gider.
+  const STATIC = document.documentElement.dataset.static || '';
   // Ülke koduna göre varsayılan dil (konum, sunucudan IP ile alınır; izin istemez)
   const C = { TR:'tr', CY:'tr', AZ:'az', DE:'de', AT:'de', CH:'de', LI:'de', ES:'es', MX:'es', AR:'es', CO:'es', CL:'es', PE:'es', VE:'es', EC:'es', UY:'es', PY:'es', BO:'es', CR:'es', PA:'es', GT:'es', DO:'es', CU:'es', HN:'es', NI:'es', SV:'es', FR:'fr', LU:'fr', MC:'fr', SN:'fr', CI:'fr', IT:'it', SM:'it', PT:'pt', BR:'pt', AO:'pt', MZ:'pt', RU:'ru', BY:'ru', KZ:'ru', UA:'uk', PL:'pl', NL:'nl', BE:'nl', SE:'sv', CZ:'cs', RO:'ro', MD:'ro', HU:'hu', GR:'el', SA:'ar', AE:'ar', EG:'ar', IQ:'ar', JO:'ar', KW:'ar', QA:'ar', BH:'ar', OM:'ar', YE:'ar', SY:'ar', LB:'ar', LY:'ar', DZ:'ar', MA:'ar', TN:'ar', SD:'ar', IR:'fa', AF:'fa', IL:'he', IN:'hi', BD:'bn', ID:'id', MY:'ms', BN:'ms', VN:'vi', TH:'th', JP:'ja', KR:'ko', CN:'zh-CN', SG:'zh-CN', TW:'zh-TW', HK:'zh-TW', MO:'zh-TW', US:'en', GB:'en', CA:'en', AU:'en', NZ:'en', IE:'en' };
   // Konumdan dil bul; olmazsa (hata, zaman aşımı, listede yok) null döner
@@ -118,7 +120,7 @@
     const o = document.createElement('div'); o.className = 'gl-lang'; o.setAttribute('role', 'dialog');
     o.innerHTML = '<div><h2>Choose your language · Dil seç</h2><p>Glassly answers in your language. · Glassly seçtiğin dilde cevap verir.</p><input type="search" placeholder="Search · Ara" aria-label="Search" /><div class="g"></div></div>';
     const g = o.querySelector('.g'), q = o.querySelector('input');
-    const draw = () => { g.textContent = ''; const f = q.value.trim().toLowerCase(); for (const [c, n] of L) { if (f && !(n.toLowerCase().includes(f) || c.toLowerCase().includes(f))) continue; const b = document.createElement('button'); b.type = 'button'; b.textContent = n; if (c === (lang || pre)) b.className = 'on'; b.onclick = () => { set(c); if (first && c === 'tr' && !lang) { lang = c; o.remove(); apply(); } else location.reload(); }; g.appendChild(b); } };
+    const draw = () => { g.textContent = ''; const f = q.value.trim().toLowerCase(); for (const [c, n] of L) { if (f && !(n.toLowerCase().includes(f) || c.toLowerCase().includes(f))) continue; const b = document.createElement('button'); b.type = 'button'; b.textContent = n; if (c === (lang || pre)) b.className = 'on'; b.onclick = () => { set(c); if (STATIC) { if (c === STATIC) o.remove(); else location.href = '/'; return; } if (first && c === 'tr' && !lang) { lang = c; o.remove(); apply(); } else location.reload(); }; g.appendChild(b); } };
     q.oninput = draw; draw(); document.body.appendChild(o);
     if (!first) o.addEventListener('click', (e) => { if (e.target === o) o.remove(); });
   }
@@ -140,6 +142,7 @@
 
   function boot() {
     fillSettings();
+    if (STATIC) { if (!lang) { lang = STATIC; set(STATIC); } addGlobe(); return; }
     if (lang) { apply(); addGlobe(); return; }
     // Arama motoru ve reklam tarayıcıları kaynak dilde (Türkçe) görsün
     if (/bot|crawl|spider|slurp|mediapartners|adsbot|lighthouse|headless/i.test(navigator.userAgent)) return;

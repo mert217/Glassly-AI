@@ -79,8 +79,12 @@
     const fill = () => { for (const [k, v] of Object.entries(en)) if (cache[v]) dict[k] = cache[v]; };
     fill();
     const refresh = translate(dict);
-    const need = [...new Set(Object.values(en))].filter((v) => !cache[v]);
-    const chunks = []; for (let i = 0; i < need.length; i += 12) chunks.push(need.slice(i, i + 12));
+    // Ekranda şu an görünen metinler öne alınır, böylece önce onlar çevrilir
+    const shown = document.body.innerText || '';
+    const seen = new Set(), rank = {};
+    for (const [k, v] of Object.entries(en)) rank[v] = Math.min(rank[v] ?? 1, shown.includes(k) ? 0 : 1);
+    const need = Object.values(en).filter((v) => !cache[v] && !seen.has(v) && seen.add(v)).sort((a, b) => rank[a] - rank[b]);
+    const chunks = []; for (let i = 0; i < need.length; i += 10) chunks.push(need.slice(i, i + 10));
     const run = async (texts) => {
       try {
         const r = await nativeFetch('/api/translate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lang, texts }) });
@@ -89,14 +93,12 @@
         if (j.error) console.warn('[glassly i18n] çeviri hatası:', j.error);
         texts.forEach((t, i) => { if (j.texts?.[i]) cache[t] = j.texts[i]; });
       } catch (e) { console.warn('[glassly i18n]', e); }
+      // Her parça gelir gelmez ekrana yansıt
+      fill(); refresh();
+      try { localStorage.setItem(MK, JSON.stringify(cache)); } catch {}
     };
-    (async () => {
-      for (let i = 0; i < chunks.length; i += 3) {
-        await Promise.all(chunks.slice(i, i + 3).map(run));
-        fill(); refresh();
-        try { localStorage.setItem(MK, JSON.stringify(cache)); } catch {}
-      }
-    })();
+    // Tüm parçaları aynı anda iste (sırayla beklemek yavaştı)
+    chunks.forEach(run);
   }
 
   const css = document.createElement('style');

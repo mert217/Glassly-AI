@@ -138,6 +138,7 @@ async function extraApi(request, p, me, { db, acc, S, env }) {
 }
 
 let MT_ALLOWED = null;
+const MT_NAMES = { de: 'german', es: 'spanish', fr: 'french', it: 'italian', pt: 'portuguese', ru: 'russian', uk: 'ukrainian', pl: 'polish', nl: 'dutch', sv: 'swedish', cs: 'czech', ro: 'romanian', hu: 'hungarian', el: 'greek', az: 'azerbaijani', ar: 'arabic', fa: 'persian', he: 'hebrew', hi: 'hindi', bn: 'bengali', id: 'indonesian', ms: 'malay', vi: 'vietnamese', th: 'thai', ja: 'japanese', ko: 'korean', zh: 'chinese' };
 const MT_LANGS = new Set(['de', 'es', 'fr', 'it', 'pt', 'ru', 'uk', 'pl', 'nl', 'sv', 'cs', 'ro', 'hu', 'el', 'az', 'ar', 'fa', 'he', 'hi', 'bn', 'id', 'ms', 'vi', 'th', 'ja', 'ko', 'zh']);
 async function webApi(request, p, ctx, { db, acc, S, env }) {
   if (p === '/api/config') {
@@ -160,19 +161,26 @@ async function webApi(request, p, ctx, { db, acc, S, env }) {
     }
     const cache = typeof caches !== 'undefined' ? caches.default : null;
     const origin = new URL(request.url).origin;
+    let mtErr = '';
     const texts = await Promise.all(b.texts.map(async (text) => {
       if (typeof text !== 'string' || !MT_ALLOWED.has(text)) return '';
       const h = [...new Uint8Array(await crypto.subtle.digest('SHA-1', new TextEncoder().encode(text)))].map((x) => x.toString(16).padStart(2, '0')).join('');
       const ck = new Request(`${origin}/__mt/${m2m}/${h}`);
       try { const hit = cache && await cache.match(ck); if (hit) return await hit.text(); } catch {}
-      try {
-        const out = await env.AI.run('@cf/meta/m2m100-1.2b', { text, source_lang: 'en', target_lang: m2m });
-        const tr = String(out?.translated_text || '').slice(0, 600);
-        if (tr && cache) ctx.waitUntil(cache.put(ck, new Response(tr, { headers: { 'cache-control': 'public, max-age=2592000' } })).catch(() => {}));
-        return tr;
-      } catch { return ''; }
+      // Önce dil koduyla dene ("de"), olmazsa dil adıyla ("german")
+      let tr = '';
+      for (const target of [m2m, MT_NAMES[m2m]]) {
+        try {
+          const out = await env.AI.run('@cf/meta/m2m100-1.2b', { text, source_lang: 'en', target_lang: target });
+          tr = String(out?.translated_text || '').slice(0, 600);
+          if (tr) break;
+          mtErr = mtErr || 'model boş cevap verdi';
+        } catch (e) { mtErr = String(e?.message || e).slice(0, 200); }
+      }
+      if (tr && cache) ctx.waitUntil(cache.put(ck, new Response(tr, { headers: { 'cache-control': 'public, max-age=2592000' } })).catch(() => {}));
+      return tr;
     }));
-    return json(200, { texts }, { 'cache-control': 'no-store' });
+    return json(200, { texts, ...(mtErr ? { error: mtErr } : {}) }, { 'cache-control': 'no-store' });
   }
   const im = p.match(/^\/api\/img\/([\w-]{20,64})$/);
   if (im && request.method === 'GET') {

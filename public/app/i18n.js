@@ -84,10 +84,11 @@
     const run = async (texts) => {
       try {
         const r = await nativeFetch('/api/translate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lang, texts }) });
-        if (!r.ok) return;
+        if (!r.ok) { console.warn('[glassly i18n] /api/translate', r.status, await r.text().catch(() => '')); return; }
         const j = await r.json();
+        if (j.error) console.warn('[glassly i18n] çeviri hatası:', j.error);
         texts.forEach((t, i) => { if (j.texts?.[i]) cache[t] = j.texts[i]; });
-      } catch {}
+      } catch (e) { console.warn('[glassly i18n]', e); }
     };
     (async () => {
       for (let i = 0; i < chunks.length; i += 3) {

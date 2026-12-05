@@ -137,6 +137,8 @@ async function extraApi(request, p, me, { db, acc, S, env }) {
   return null;
 }
 
+let MT_ALLOWED = null;
+const MT_LANGS = new Set(['de', 'es', 'fr', 'it', 'pt', 'ru', 'uk', 'pl', 'nl', 'sv', 'cs', 'ro', 'hu', 'el', 'az', 'ar', 'fa', 'he', 'hi', 'bn', 'id', 'ms', 'vi', 'th', 'ja', 'ko', 'zh']);
 async function webApi(request, p, ctx, { db, acc, S, env }) {
   if (p === '/api/config') {
     return json(200, { googleClientId: env.GLASSLY_GOOGLE_WEB_CLIENT_ID || '', registration: await acc.registrationOpen(), dailyMessages: (await acc.loadDaily()) || null, downloads: DOWNLOADS, repo: `https://github.com/${REPO}` });
@@ -144,6 +146,33 @@ async function webApi(request, p, ctx, { db, acc, S, env }) {
   if (p === '/api/geo') {
     const country = String(request.cf?.country || request.headers.get('cf-ipcountry') || '').toUpperCase();
     return new Response(JSON.stringify({ country: /^[A-Z]{2}$/.test(country) ? country : '' }), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+  }
+  // Arayüz metinlerinin makine çevirisi (sözlüğü olmayan diller için). Yalnızca en.js içindeki hazır metinler çevrilir.
+  if (p === '/api/translate' && request.method === 'POST') {
+    const b = await readJSON(request, 30000).catch(() => null);
+    const code = String(b?.lang || '');
+    const m2m = ({ 'zh-CN': 'zh', 'zh-TW': 'zh' })[code] || code.split('-')[0];
+    if (!MT_LANGS.has(m2m) || !Array.isArray(b?.texts) || !b.texts.length || b.texts.length > 15) return json(400, { error: { message: 'Geçersiz istek.' } });
+    if (!MT_ALLOWED) {
+      const r = await env.ASSETS.fetch(new Request(new URL('/app/lang/en.js', request.url)));
+      const t = await r.text();
+      MT_ALLOWED = new Set(Object.values(JSON.parse(t.slice(t.indexOf('.en=') + 4, t.lastIndexOf('}') + 1))));
+    }
+    const cache = typeof caches !== 'undefined' ? caches.default : null;
+    const origin = new URL(request.url).origin;
+    const texts = await Promise.all(b.texts.map(async (text) => {
+      if (typeof text !== 'string' || !MT_ALLOWED.has(text)) return '';
+      const h = [...new Uint8Array(await crypto.subtle.digest('SHA-1', new TextEncoder().encode(text)))].map((x) => x.toString(16).padStart(2, '0')).join('');
+      const ck = new Request(`${origin}/__mt/${m2m}/${h}`);
+      try { const hit = cache && await cache.match(ck); if (hit) return await hit.text(); } catch {}
+      try {
+        const out = await env.AI.run('@cf/meta/m2m100-1.2b', { text, source_lang: 'en', target_lang: m2m });
+        const tr = String(out?.translated_text || '').slice(0, 600);
+        if (tr && cache) ctx.waitUntil(cache.put(ck, new Response(tr, { headers: { 'cache-control': 'public, max-age=2592000' } })).catch(() => {}));
+        return tr;
+      } catch { return ''; }
+    }));
+    return json(200, { texts }, { 'cache-control': 'no-store' });
   }
   const im = p.match(/^\/api\/img\/([\w-]{20,64})$/);
   if (im && request.method === 'GET') {

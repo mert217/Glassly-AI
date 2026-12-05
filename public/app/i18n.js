@@ -1,4 +1,4 @@
-// Dil seçimi ve arayüz çevirisi. Kaynak metin Türkçe; sözlük yoksa İngilizceye düşer.
+// Dil seçimi ve arayüz çevirisi. Kaynak metin Türkçe; hazır sözlüğü olmayan diller sunucudaki çeviri modeliyle çevrilir.
 (() => {
   const KEY = 'glassly.lang';
   const L = [['tr','Türkçe'],['en','English'],['de','Deutsch'],['es','Español'],['fr','Français'],['it','Italiano'],['pt','Português'],['ru','Русский'],['uk','Українська'],['pl','Polski'],['nl','Nederlands'],['sv','Svenska'],['cs','Čeština'],['ro','Română'],['hu','Magyar'],['el','Ελληνικά'],['az','Azərbaycanca'],['ar','العربية'],['fa','فارسی'],['he','עברית'],['hi','हिन्दी'],['bn','বাংলা'],['id','Bahasa Indonesia'],['ms','Bahasa Melayu'],['vi','Tiếng Việt'],['th','ไทย'],['ja','日本語'],['ko','한국어'],['zh-CN','简体中文'],['zh-TW','繁體中文']];
@@ -31,11 +31,11 @@
       s.onload = () => ok(window.GLASSLY_I18N?.[c] || null); s.onerror = () => ok(null);
       document.head.appendChild(s);
     });
-    return tryLoad(code).then((d) => d || (code.includes('-') ? tryLoad(code.split('-')[0]) : null)).then((d) => d || tryLoad('en'));
+    return tryLoad(code).then((d) => d || (code.includes('-') ? tryLoad(code.split('-')[0]) : null));
   }
 
   function translate(dict) {
-    const tx = (s) => { const k = s.trim(); const v = k && dict[k]; return v ? s.replace(k, v) : s; };
+    const tx = (s) => { const k = s.trim(); const v = k && dict[k]; return v ? s.replace(k, () => v) : s; };
     const attrs = ['placeholder', 'title', 'aria-label', 'alt'];
     const fixText = (n) => { const v = tx(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; };
     const fixEl = (el) => { for (const a of attrs) { const v = el.getAttribute?.(a); if (v) { const t = tx(v); if (t !== v) el.setAttribute(a, t); } } };
@@ -48,8 +48,8 @@
         if (n.nodeType === 3) { if (!n.parentElement?.closest('code,pre,script,style')) fixText(n); } else fixEl(n);
       }
     };
-    if (document.title) { const t = tx(document.title); if (t !== document.title) document.title = t; }
-    walk(document.body);
+    const refresh = () => { if (document.title) { const t = tx(document.title); if (t !== document.title) document.title = t; } walk(document.body); };
+    refresh();
     new MutationObserver((ms) => {
       for (const m of ms) {
         if (m.type === 'characterData') { if (!m.target.parentElement?.closest('code,pre')) fixText(m.target); }
@@ -57,12 +57,45 @@
         else m.addedNodes.forEach(walk);
       }
     }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: attrs });
+    return refresh;
   }
 
   function apply() {
     document.documentElement.lang = lang;
     document.documentElement.dir = RTL.includes(lang) ? 'rtl' : 'ltr';
-    if (lang !== 'tr') loadDict(lang).then((d) => d && translate(d));
+    if (lang === 'tr') return;
+    loadDict(lang).then((d) => {
+      if (d) return translate(d);
+      // Bu dilin hazır sözlüğü yok: İngilizce sözlüğü kaynak alıp makine çevirisiyle doldur
+      return loadDict('en').then((en) => en && machine(en));
+    });
+  }
+
+  // Sunucudaki çeviri modeliyle çevirir, sonucu bu tarayıcıda saklar (ikinci açılışta anında gelir)
+  function machine(en) {
+    const MK = 'glassly.mt.v1.' + lang;
+    let cache = {}; try { cache = JSON.parse(localStorage.getItem(MK) || '{}') || {}; } catch {}
+    const dict = {};
+    const fill = () => { for (const [k, v] of Object.entries(en)) if (cache[v]) dict[k] = cache[v]; };
+    fill();
+    const refresh = translate(dict);
+    const need = [...new Set(Object.values(en))].filter((v) => !cache[v]);
+    const chunks = []; for (let i = 0; i < need.length; i += 12) chunks.push(need.slice(i, i + 12));
+    const run = async (texts) => {
+      try {
+        const r = await nativeFetch('/api/translate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lang, texts }) });
+        if (!r.ok) return;
+        const j = await r.json();
+        texts.forEach((t, i) => { if (j.texts?.[i]) cache[t] = j.texts[i]; });
+      } catch {}
+    };
+    (async () => {
+      for (let i = 0; i < chunks.length; i += 3) {
+        await Promise.all(chunks.slice(i, i + 3).map(run));
+        fill(); refresh();
+        try { localStorage.setItem(MK, JSON.stringify(cache)); } catch {}
+      }
+    })();
   }
 
   const css = document.createElement('style');

@@ -37,7 +37,7 @@
       "baseURL": "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1",
       "keyless": true,
       "discover": true,
-      "limit": 14,
+      "limit": 30,
       "prefer": [
         "llama-3",
         "gpt-oss",
@@ -52,7 +52,7 @@
       "keyless": true,
       "discover": true,
       "free": true,
-      "limit": 14,
+      "limit": 30,
       "tier": 2
     },
     {
@@ -62,7 +62,7 @@
         "unused"
       ],
       "discover": true,
-      "limit": 8,
+      "limit": 50,
       "prefer": [
         "gpt-oss",
         "llama",

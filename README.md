@@ -51,6 +51,16 @@ Anahtar şart değil: `cloudflare` (Workers AI, günlük ücretsiz kota) ve anah
    | `DEEPSEEK_KEY` | DeepSeek | platform.deepseek.com (kullanım ücretli olabilir) |
 
 
+## Bağlantılar: Gmail, Drive, GitHub (web)
+
+Kullanıcılar **Ayarlar → Bağlantılar** bölümünden hesaplarını bağlar; sohbette "Ali'ye toplantı özetini mail at" gibi isteklerde Glassly işlemi hazırlar ve **onay kartı** gösterir. E-posta gönderme, Drive dosyası oluşturma, issue açma ve yorum yazma yalnızca kullanıcı onaylayınca çalışır; okuma/arama işlemleri doğrudan yapılır. Kimlik bilgileri D1'de AES-GCM ile şifrelenir.
+
+Kurulum (Worker → Settings → Variables and Secrets):
+
+1. **Google:** `GLASSLY_GOOGLE_CLIENT_SECRET` (Secret) = web istemcisinin gizli anahtarı. Google Cloud'da aynı istemciye **Authorized redirect URI** olarak `https://glassly.biz/connect/google/callback` ekle; Gmail API ve Drive API'yi etkinleştir. Varsayılan izinler hafiftir (`gmail.send`, `drive.file`). `GLASSLY_GOOGLE_PROFILE=tam` gelen kutusunu okuma ve tüm Drive'ı ekler (Google doğrulaması gerekir).
+2. **GitHub:** Ek kurulum gerekmez; kullanıcı erişim belirteci (PAT) yapıştırır. Tek tık için bir GitHub OAuth uygulaması açıp **Device Flow**'u etkinleştir ve `GLASSLY_GITHUB_CLIENT_ID` değişkenini ekle.
+3. İsteğe bağlı: `GLASSLY_SECRET_KEY` (Secret) şifreleme anahtarıdır; yoksa Google gizli anahtarından türetilir.
+
 ## Ayarlar (`wrangler.jsonc` → `vars`, ya da panelden)
 
 | Değişken | Varsayılan | Açıklama |

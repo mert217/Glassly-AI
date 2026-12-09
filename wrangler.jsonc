@@ -10,7 +10,7 @@
     "directory": "./public",
     "binding": "ASSETS",
     "not_found_handling": "404-page",
-    "run_worker_first": ["/api/*", "/auth/*", "/admin/*", "/v1/*", "/v1", "/health"]
+    "run_worker_first": ["/api/*", "/auth/*", "/admin/*", "/v1/*", "/v1", "/health", "/connect/*"]
   },
   // Hesaplar, oturumlar ve sohbetler. "database_id" yazmana gerek yok:
   // ilk yayınlamada Cloudflare "glassly-db" adlı D1 veritabanını kendisi oluşturur.

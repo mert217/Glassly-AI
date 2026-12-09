@@ -40,6 +40,11 @@ Anahtar şart değil: `cloudflare` (Workers AI, günlük ücretsiz kota) ve anah
    | `NVIDIA_KEY` | NVIDIA NIM | build.nvidia.com |
    | `HF_TOKEN` | Hugging Face | huggingface.co/settings/tokens |
    | `OLLAMA_KEY` | Ollama Cloud | ollama.com |
+   | `UNOROUTER_KEY` | UnoRouter (:free rotalar) | unorouter.com |
+   | `REQUESTY_KEY` | Requesty (ücretsiz modeller) | requesty.ai |
+   | `OPENFERENCE_KEY` | Openference (Free rotalar) | openference.com |
+   | `NOUS_KEY` | Nous Portal (:free modeller) | portal.nousresearch.com |
+   | `ORCAROUTER_KEY` | OrcaRouter (ücretsiz rotalar) | orcarouter.ai |
    | `SAMBANOVA_KEY` | SambaNova | cloud.sambanova.ai |
    | `ZAI_KEY` | Z.ai (GLM) | z.ai |
    | `COHERE_KEY` | Cohere (deneme anahtarı) | dashboard.cohere.com |

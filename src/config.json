@@ -314,6 +314,61 @@
         "muse-ember-1.1-free"
       ],
       "tier": 3
+    },
+    {
+      "name": "unorouter",
+      "baseURL": "https://api.unorouter.com/v1",
+      "keys": [
+        "$UNOROUTER_KEY"
+      ],
+      "discover": true,
+      "free": true,
+      "limit": 40,
+      "tier": 1
+    },
+    {
+      "name": "requesty",
+      "baseURL": "https://router.requesty.ai/v1",
+      "keys": [
+        "$REQUESTY_KEY"
+      ],
+      "discover": true,
+      "free": true,
+      "limit": 20,
+      "tier": 1
+    },
+    {
+      "name": "openference",
+      "baseURL": "https://api.openference.com/v1",
+      "keys": [
+        "$OPENFERENCE_KEY"
+      ],
+      "discover": true,
+      "free": true,
+      "limit": 10,
+      "tier": 1
+    },
+    {
+      "name": "nous",
+      "baseURL": "https://inference-api.nousresearch.com/v1",
+      "keys": [
+        "$NOUS_KEY"
+      ],
+      "discover": true,
+      "free": true,
+      "limit": 10,
+      "tier": 1
+    },
+    {
+      "name": "orcarouter",
+      "baseURL": "https://api.orcarouter.ai/v1",
+      "keys": [
+        "$ORCAROUTER_KEY"
+      ],
+      "discover": true,
+      "free": true,
+      "limit": 20,
+      "tier": 1
     }
   ],
   "timeoutStreamMs": 9000,

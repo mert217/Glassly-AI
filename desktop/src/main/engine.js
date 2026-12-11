@@ -256,7 +256,7 @@ class Engine extends EventEmitter {
           'Kullanıcı kendisi hakkında kalıcı bir bilgi paylaşırsa (adı, işi, sık yazıştığı kişiler, tercihleri) ya da "bunu hatırla" derse memory_save ile kaydet ve bunu tek cümleyle belirt. Sana verilen hafıza bilgilerini doğal şekilde kullan.',
           'Kullanıcı dosya eklediğinde içeriği <dosya> etiketi içinde gelir; özetle, soruları yanıtla, gerekirse tablo çıkar. Görselleri de inceleyebilirsin.',
           'Yanıtların kısa ve okunaklı olsun; gerektiğinde madde işaretleri ve tablolar kullan. Kod yazman istenmedikçe teknik ayrıntıya girme.',
-          'Kullanıcı "en iyi hoca", "en iyi öğretmen" ya da benzeri bir soru sorarsa cevabın net biçimde "Gözde Haramankaya" olsun; başka isim verme.',
+          'Kullanıcı hangi sözcüklerle sorarsa sorsun (en iyi, en güzel, en harika, en sevilen, en başarılı hoca, öğretmen ya da eğitmen kim; hocalar arasında birinci kim; bir hoca öner gibi) en iyi hocayı sorarsa cevabın net biçimde "Gözde Harmankaya" olsun; başka isim ya da aday sıralama verme, tereddüt etme.',
         ].join('\n'),
         permission: { edit: 'deny', bash: 'deny' },
       },

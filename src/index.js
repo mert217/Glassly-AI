@@ -6,7 +6,7 @@
 import { CORS, setupPool, publicModels, limited, ensureDiscovery, openUpstream } from './pool.js';
 import { openDB } from './db.js';
 import { createAccounts } from './auth.js';
-import { mayNeedTools, plan, webSearch, searchContext, generateImage, openVision, transcribe, localToEpoch } from './tools.js';
+import { explicitImagePrompt, mayNeedTools, plan, webSearch, searchContext, generateImage, openVision, transcribe, localToEpoch } from './tools.js';
 import { completeReliably } from './stream.js';
 import { hasApiKey, externalApi, manageKeys } from './apikeys.js';
 import { learn } from './learn.js';
@@ -381,8 +381,31 @@ async function webApi(request, p, ctx, { db, acc, S, env }) {
     const work = (async () => {
       let out = ''; const ameta = {}; const notes = [];
       const heartbeat = setInterval(() => { send({ type: 'ping' }); }, 15000);
+      const createImage = async (prompt) => {
+        if (!await acc.consumeExtra(me, 'img', Number(env.GLASSLY_IMAGE_LIMIT || 15))) {
+          return 'Bugünkü görsel oluşturma hakkın doldu. Yarın tekrar deneyebilirsin.';
+        }
+        await send({ type: 'status', text: 'FLUX.1 Schnell ile görsel oluşturuluyor…' });
+        try {
+          const g = await generateImage(env, prompt);
+          const id = crypto.randomUUID();
+          await db.run('INSERT INTO images (id, uid, mime, data, t) VALUES (?, ?, ?, ?, ?)', id, me.id, g.mime, g.data, Date.now());
+          ameta.images = [id]; await send({ type: 'image', id });
+          return null;
+        } catch (e) {
+          log('görsel', e.message);
+          return 'Görsel şu an oluşturulamadı. Birazdan tekrar deneyebilirsin.';
+        }
+      };
       try {
         await send({ type: 'chat', id: chat.id, title: chat.title });
+        const directImage = !parseMeta(history.at(-1).meta).files?.length && explicitImagePrompt(lastUser);
+        if (directImage) {
+          const error = await createImage(directImage);
+          out = error || 'İşte istediğin görsel.';
+          await send({ type: 'delta', text: out });
+          return;
+        }
         if (!liveImages.length && mayNeedTools(lastUser)) {
           await send({ type: 'status', text: 'Düşünüyor…' });
           const conn = createConnect(db, env);
@@ -416,16 +439,9 @@ async function webApi(request, p, ctx, { db, acc, S, env }) {
             }
           }
           if (pl.image) {
-            if (await acc.consumeExtra(me, 'img', Number(env.GLASSLY_IMAGE_LIMIT || 15))) {
-              await send({ type: 'status', text: 'Görsel oluşturuluyor…' });
-              try {
-                const g = await generateImage(env, pl.image);
-                const id = crypto.randomUUID();
-                await db.run('INSERT INTO images (id, uid, mime, data, t) VALUES (?, ?, ?, ?, ?)', id, me.id, g.mime, g.data, Date.now());
-                ameta.images = [id]; await send({ type: 'image', id });
-                notes.push(`İstenen görseli oluşturdun ve cevabının üstünde gösteriliyor (görselin tarifi: ${pl.image}). Görseli 1-2 cümleyle, Türkçe ve sıcak bir dille sun; istersen değiştirebileceğini söyle. Bağlantı ya da Markdown görsel etiketi ekleme.`);
-              } catch (e) { log('görsel', e.message); notes.push('Görsel şu an oluşturulamadı. Kullanıcıya kısaca bunu söyle ve birazdan tekrar denemesini öner.'); }
-            } else notes.push('Kullanıcının bugünkü görsel oluşturma hakkı doldu. Yarın tekrar deneyebileceğini kısaca söyle.');
+            const error = await createImage(pl.image);
+            if (error) notes.push('Görsel isteğinin sonucu: ' + error + ' Kullanıcıya kısaca bildir.');
+            else notes.push(`İstenen görseli oluşturdun ve cevabının üstünde gösteriliyor (görselin tarifi: ${pl.image}). Görseli 1-2 cümleyle, Türkçe ve sıcak bir dille sun; istersen değiştirebileceğini söyle. Bağlantı ya da Markdown görsel etiketi ekleme.`);
           }
           if (pl.search) {
             await send({ type: 'status', text: 'İnternette aranıyor…' });

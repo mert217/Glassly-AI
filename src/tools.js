@@ -10,6 +10,15 @@ const log = (...a) => console.log(...a);
 const HINT = /(ara[şs]t[ıi]r|\bara\b|aray|bul\b|internet|google|\bweb\b|g[üu]ncel|son dakika|haber|bug[üu]n|yar[ıi]n|d[üu]n\b|bu hafta|[şs]u an|[şs]imdi|hava\s?durumu|hava nas|s[ıi]cakl[ıi]k|derece|fiyat|ka[çc] para|ka[çc] tl|\bkur\b|dolar|euro|sterlin|alt[ıi]n|borsa|bist|bitcoin|kripto|ma[çc]|skor|puan durumu|kim kazand|se[çc]im|\b20[2-3]\d\b|yeni [çc][ıi]kan|[çc][ıi]kt[ıi] m[ıi]|ne zaman|nerede|nereye|a[çc][ıi]k m[ıi]|adres|telefon numaras|n[öo]bet[çc]i|vizyon|film|dizi|e-?posta|\bmail|gmail|drive|github|\bissue|\bdepo|\brepo|g[öo]nder|dosyam|dok[üu]man|hat[ıi]rlat|alarm|uyand[ıi]r|unutma|resim|g[öo]rsel|[çc]iz|[çc]izer|foto[ğg]raf|foto\b|logo|ill[üu]strasyon|duvar ka[ğg][ıi]d|wallpaper|draw|image|picture|search|latest|news|price|weather|remind|kimdir|nedir|kim\b|ka[çc]\b)/i;
 export const mayNeedTools = (text) => HINT.test(text);
 
+export function explicitImagePrompt(text) {
+  const command = text.match(/^\/(?:görsel|image)\s+([\s\S]+)$/i);
+  if (command) return command[1].trim();
+
+  const visual = /(?:görsel|resim|fotoğraf|illüstrasyon|logo|afiş|poster|duvar kağıdı|çizim)[iıuü]?\s+(?:üret|oluştur|yap|tasarla|çiz)(?:(?:ir|ur|ar|er|r)\s+m[iıuü]s[iıuü]n)?[.!?]*$/iu;
+  const english = /^(?:please\s+)?(?:(?:create|generate)\s+(?:an?\s+)?(?:image|picture|illustration|logo|poster|wallpaper)\s+(?:of|for|with)\s+\S|draw\s+(?:an?|the)\s+\S)/i;
+  return visual.test(text) || english.test(text) ? text : null;
+}
+
 function localNow(TZ) {
   const d = new Date();
   const s = new Intl.DateTimeFormat('sv-SE', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).format(d);

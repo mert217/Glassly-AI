@@ -43,6 +43,8 @@ const SCHEMA = [
 ];
 // Sonradan eklenen sütunlar (varsa hata verir, yok sayılır)
 const COLUMNS = [
+  // NULL genel sınır, 0 sınırsız, pozitif sayı hesaba özel günlük toplamdır.
+  `ALTER TABLE users ADD COLUMN daily_limit INTEGER DEFAULT NULL`,
   `ALTER TABLE messages ADD COLUMN meta TEXT NOT NULL DEFAULT ''`,
   `ALTER TABLE messages ADD COLUMN ext TEXT`,
   // Geliştirici anahtarları: admin=1, dmax/mmax/tmax = günlük/dakikalık istek ve yanıt token sınırı (0 = sınırsız)

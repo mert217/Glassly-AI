@@ -233,7 +233,7 @@ function fillUsage() {
     $('#usageBar').style.width = Math.min(100, (q.used / q.limit) * 100) + '%';
     $('.meter').classList.toggle('low', q.left <= Math.max(5, q.limit * 0.1));
   }
-  $('#sUsage').textContent = q.unlimited ? `Bugün ${q.used} mesaj · geliştirici hesabı, sınır yok` : `Bugün ${q.used} / ${q.limit} mesaj · kalan ${q.left} · gece yarısı yenilenir`;
+  $('#sUsage').textContent = q.unlimited ? `Bugün ${q.used} mesaj · günlük sınır yok` : `Bugün ${q.used} / ${q.limit} mesaj · kalan ${q.left} · gece yarısı yenilenir`;
 }
 
 async function loadChats() {
@@ -458,9 +458,7 @@ function regenerate() {
 async function stream(body, userMsg, sentFiles = [], viaVoice = false) {
   if (state.busy || state.loadingChat) return;
   const quota = state.usage;
-  if (quota && !quota.unlimited && quota.left <= 0 && (!quota.reset || Date.now() < quota.reset)) {
-    return toast(`Bugünkü ${quota.limit} mesaj hakkın doldu. Gece yarısı yenilenir.`, 'err');
-  }
+  // Hesap limiti panelden değişmiş olabilir. Güncel kararı sunucu verir.
   const draft = input.value;
   let accepted = false;
   state.busy = true; syncSend();
@@ -485,6 +483,7 @@ async function stream(body, userMsg, sentFiles = [], viaVoice = false) {
       const j = await r.json().catch(() => ({}));
       if (state.abort !== ac) return;
       if (r.status === 401) { signedOut(); return; }
+      if (j.error?.type === 'daily_limit' && j.usage) { state.usage = j.usage; fillUsage(); }
       throw new Error(j.error?.message || 'Bağlantı hatası, tekrar dene.');
     }
     accepted = true;
@@ -908,7 +907,8 @@ async function loadDev() {
     $('#devChart').innerHTML = `<div class="ch-h"><b>Son 14 gün</b><small class="muted">günlük mesaj</small></div><div class="bars">${days.map((d, i) => `<div class="bar" title="${esc(d)}: ${vals[i]} mesaj"><i style="height:${Math.max(2, (vals[i] / mx) * 100)}%"></i><small>${vals[i] || ''}</small><em>${esc(d.slice(8))}</em></div>`).join('')}</div>`;
     $('#devLimit').value = s.dailyMessages ?? 0;
     $('#devReg').checked = s.registration;
-    devUsers = u.users; drawUsers();
+    generalDaily = s.dailyMessages;
+    devUsers = u.users; drawUsers(); previewLimit();
   } catch (e) { toast(e.message, 'err'); }
 }
 const lim = (v, unit) => v ? `${v.toLocaleString('tr-TR')} ${unit}` : 'sınırsız';
@@ -949,17 +949,83 @@ $('#apiKeys').addEventListener('click', async e => {
   try { await api('DELETE', '/auth/api-keys/' + b.dataset.revokeKey); hideApiSecret(); loadApiKeys(); toast('API anahtarı iptal edildi'); }
   catch (err) { toast(err.message, 'err'); }
 });
+let generalDaily = null;
+const limitEmail = $('#bonusEmail');
+const limitAmount = $('#bonusAmount');
+const unlimited = $('#bonusUnlimited');
+
+function previewLimit() {
+  limitAmount.disabled = unlimited.checked;
+  const total = limitAmount.valueAsNumber;
+  const base = generalDaily ?? 'sınırsız';
+  let preview = `Genel sınır ${base}. Bu hesap için günlük toplamı gir.`;
+  if (unlimited.checked) preview = 'Bu hesabın günlük mesaj hakkı sınırsız olacak.';
+  else if (total > 0 && limitAmount.validity.valid) {
+    const extra = generalDaily && total > generalDaily ? ` · ${total - generalDaily} ek mesaj` : '';
+    preview = `Genel sınır ${base} · Günlük toplam ${total}${extra}`;
+  }
+  $('#bonusPreview').textContent = preview;
+}
+
+function selectLimit() {
+  const email = limitEmail.value.trim().toLowerCase();
+  const account = devUsers.find(u => u.email === email);
+  unlimited.checked = account?.dailyOverride === 0;
+  limitAmount.value = account?.dailyOverride || generalDaily || '';
+  previewLimit();
+}
+limitEmail.addEventListener('input', selectLimit);
+limitAmount.addEventListener('input', previewLimit);
+unlimited.addEventListener('change', previewLimit);
+$('#bonusForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const save = $('#bonusSave');
+  const reset = $('#bonusReset');
+  if (save.disabled || !limitEmail.reportValidity()) return;
+  const email = limitEmail.value.trim().toLowerCase();
+  const daily = e.submitter === reset ? null : unlimited.checked ? 0 : limitAmount.valueAsNumber;
+  save.disabled = reset.disabled = true;
+  try {
+    const result = await api('POST', '/admin/users/limit', { email, daily });
+    const user = devUsers.find(u => u.email === result.email);
+    if (user) {
+      user.dailyOverride = result.dailyOverride;
+      user.limit = result.usage.limit;
+      user.today = result.usage.used;
+      drawUsers();
+    }
+    const label = result.usage.unlimited ? 'sınırsız' : `${result.usage.limit} mesaj`;
+    toast(`${result.email} · Günlük hak ${label}`);
+    if (daily === null && limitEmail.value.trim().toLowerCase() === email) selectLimit();
+  } catch (err) {
+    toast(err.message, 'err');
+  } finally {
+    save.disabled = reset.disabled = false;
+  }
+});
+
 function drawUsers() {
   const q = $('#devSearch').value.trim().toLocaleLowerCase('tr');
   const list = devUsers.filter((u) => !q || (u.name + ' ' + u.email).toLocaleLowerCase('tr').includes(q));
   $('#devCount').textContent = `(${devUsers.length})`;
   $('#devUsers').innerHTML = list.map((u) => `<div class="u"><span class="av">${esc((u.name || '?').charAt(0).toLocaleUpperCase('tr'))}</span>
     <div class="t"><b>${esc(u.name)}${u.role === 'gelistirici' ? '<span class="badge">Geliştirici</span>' : ''}</b>
-    <small>${esc(u.email)} · ${u.provider.includes('google') ? 'Google' : 'Şifre'} · bugün ${u.today}${u.limit ? '/' + u.limit : ''} · toplam ${u.requests} · ${u.chats} sohbet · son ${ago(u.lastSeen)}</small></div>
-    ${u.role === 'gelistirici' ? '' : `<button class="btn sm danger" data-del-user="${esc(u.id)}">Sil</button>`}</div>`).join('') || '<p class="muted small">Sonuç yok.</p>';
+    <small>${esc(u.email)} · ${u.provider.includes('google') ? 'Google' : 'Şifre'} · bugün ${u.today}/${u.limit ?? 'sınırsız'}${u.dailyOverride != null ? ' (özel)' : ''} · toplam ${u.requests} · ${u.chats} sohbet · son ${ago(u.lastSeen)}</small></div>
+    ${u.role === 'gelistirici' ? '' : `<button class="btn sm" data-user-limit="${esc(u.id)}">Mesaj hakkı</button><button class="btn sm danger" data-del-user="${esc(u.id)}">Sil</button>`}</div>`).join('') || '<p class="muted small">Sonuç yok.</p>';
 }
 $('#devSearch').addEventListener('input', drawUsers);
 $('#devUsers').addEventListener('click', async (e) => {
+  const edit = e.target.closest('[data-user-limit]');
+  if (edit) {
+    const user = devUsers.find(u => u.id === edit.dataset.userLimit);
+    if (!user) return;
+    limitEmail.value = user.email;
+    selectLimit();
+    $('#bonusForm').scrollIntoView({ block: 'nearest' });
+    if (unlimited.checked) unlimited.focus();
+    else limitAmount.select();
+    return;
+  }
   const b = e.target.closest('[data-del-user]'); if (!b) return;
   const u = devUsers.find((x) => x.id === b.dataset.delUser);
   if (!confirm(`${u.email} hesabı ve sohbetleri silinsin mi?`)) return;

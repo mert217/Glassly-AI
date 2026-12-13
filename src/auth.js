@@ -90,23 +90,30 @@ export function createAccounts(db, env) {
   }
 
   // ---- günlük mesaj hakkı
+  const dailyLimit = (u) => isAdmin(u) ? 0 : (u.daily_limit ?? DAILY);
   async function usedToday(u) { return (await db.one('SELECT n FROM usage WHERE uid = ? AND day = ?', u.id, today()))?.n || 0; }
   async function usageOf(u, used) {
     used ??= await usedToday(u);
     await loadDaily();
-    return isAdmin(u) || !DAILY ? { used, limit: null, left: null, unlimited: true, reset: resetAt() } : { used, limit: DAILY, left: Math.max(0, DAILY - used), unlimited: false, reset: resetAt() };
+    const limit = dailyLimit(u);
+    return { used, limit: limit || null, left: limit ? Math.max(0, limit - used) : null, unlimited: !limit, reset: resetAt() };
   }
-  // Hak varsa bir mesaj düşer ve güncel durum döner; yoksa null
+  // Aynı anda gelen istekler son mesaj hakkını paylaşamaz. Sayaçları yalnızca hak düşülürse artır.
   async function consume(u) {
-    const q = await usageOf(u);
-    if (!q.unlimited && q.left <= 0) return null;
-    await db.batch([
-      ['INSERT INTO usage (uid, day, n) VALUES (?, ?, 1) ON CONFLICT(uid, day) DO UPDATE SET n = n + 1', u.id, today()],
-      ['UPDATE users SET requests = requests + 1, last_seen = ? WHERE id = ?', Date.now(), u.id],
+    await loadDaily();
+    const limit = dailyLimit(u);
+    const day = today();
+    const [usage] = await db.batch([
+      [`INSERT INTO usage (uid, day, n) VALUES (?, ?, 1)
+        ON CONFLICT(uid, day) DO UPDATE SET n = n + 1 WHERE ? = 0 OR n < ?
+        RETURNING n`, u.id, day, limit, limit],
+      ['UPDATE users SET requests = requests + 1, last_seen = ? WHERE id = ? AND changes() > 0', Date.now(), u.id],
+      [`INSERT INTO daily (day, kind, n) SELECT ?, 'msg', 1 WHERE changes() > 0
+        ON CONFLICT(day, kind) DO UPDATE SET n = n + 1`, day],
       ['DELETE FROM usage WHERE day < ?', new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10)],
-      ["INSERT INTO daily (day, kind, n) VALUES (?, 'msg', 1) ON CONFLICT(day, kind) DO UPDATE SET n = n + 1", today()],
     ]);
-    return usageOf(u, q.used + 1);
+    const used = usage.results[0]?.n;
+    return used == null ? null : usageOf(u, used);
   }
   // Ek kotalar (görsel oluşturma vb.): hak varsa düşer ve true döner
   async function consumeExtra(u, kind, max) {
@@ -123,7 +130,7 @@ export function createAccounts(db, env) {
     return true;
   }
   async function refund(u) { await db.run('UPDATE usage SET n = MAX(0, n - 1) WHERE uid = ? AND day = ?', u.id, today()); }
-  const limitMsg = () => DAILY <= 0 ? 'Mesaj hakkın doldu.' : `Bugünkü ${DAILY} mesaj hakkın doldu. Gece yarısı yenilenir.`;
+  const limitMsg = (u) => `Bugünkü ${dailyLimit(u)} mesaj hakkın doldu. Gece yarısı yenilenir.`;
   const registrationOpen = async () => (await db.setting('registration', String(env.GLASSLY_REGISTRATION ?? 'true') !== 'false')) !== false;
 
   async function deleteUser(id) {
@@ -243,7 +250,7 @@ export function createAccounts(db, env) {
     if (request.method === 'GET' && route === '/usage') return json(200, await usageOf(me));
     if (request.method === 'POST' && route === '/usage') {
       const q = await consume(me);
-      return q ? json(200, q) : fail(429, limitMsg(), 'daily_limit');
+      return q ? json(200, q) : fail(429, limitMsg(me), 'daily_limit');
     }
     if (request.method === 'GET' && route === '/me') return json(200, { user: publicUser(me), usage: await usageOf(me) });
     if (request.method === 'PATCH' && route === '/me') {
@@ -285,7 +292,23 @@ export function createAccounts(db, env) {
         (SELECT n FROM usage g WHERE g.uid = u.id AND g.day = ?) AS today, (SELECT COUNT(*) FROM chats c WHERE c.uid = u.id) AS chats
         FROM users u ORDER BY u.created DESC LIMIT 1000`, now, today());
       await loadDaily();
-      return json(200, { users: rows.map((u) => ({ ...publicUser(u), sessions: u.sessions, requests: u.requests, lastSeen: u.last_seen, today: u.today || 0, chats: u.chats, limit: isAdmin(u) || !DAILY ? null : DAILY })) });
+      return json(200, { users: rows.map((u) => ({ ...publicUser(u), sessions: u.sessions, requests: u.requests, lastSeen: u.last_seen, today: u.today || 0, chats: u.chats, limit: dailyLimit(u) || null, dailyOverride: u.daily_limit ?? null })) });
+    }
+    if (request.method === 'POST' && route === '/users/limit') {
+      const body = await readJSON(request);
+      const email = normEmail(body?.email);
+      const daily = body?.daily;
+      if (!EMAIL_RE.test(email)) return fail(400, 'Geçerli bir e-posta adresi gir.');
+      if (daily !== null && (!Number.isInteger(daily) || daily < 0 || daily > 100000)) {
+        return fail(400, 'Günlük sınır 0 ile 100.000 arasında bir tam sayı olmalı.');
+      }
+      const user = await db.one('SELECT * FROM users WHERE email = ?', email);
+      if (!user) return fail(404, 'Bu e-posta adresiyle kayıtlı hesap bulunamadı.');
+      if (isAdmin(user)) return fail(403, 'Geliştirici hesapları her zaman sınırsızdır.');
+      const updated = await db.run('UPDATE users SET daily_limit = ? WHERE id = ?', daily, user.id);
+      if (!updated.meta.changes) return fail(404, 'Hesap bulunamadı.');
+      user.daily_limit = daily;
+      return json(200, { email, dailyOverride: daily, usage: await usageOf(user) });
     }
     const m = route.match(/^\/users\/([\w-]+)$/);
     if (request.method === 'DELETE' && m) {

@@ -162,6 +162,20 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round
 .switch input:checked + i::after { transform: translateX(18px); }
 .switch input:focus-visible + i { outline: 2px solid var(--accent-2); outline-offset: 2px; }
 #devSearch { margin-bottom: 10px; height: 38px; }
+#bonusForm { display: grid; grid-template-columns: minmax(0, 1fr) 120px; gap: 10px; padding: 14px; border: 1px solid var(--stroke); border-radius: 14px; }
+#bonusForm label { font-size: 13px; min-width: 0; }
+#bonusForm .field { margin-top: 5px; height: 38px; }
+#bonusForm .bonus-unlimited { display: flex; align-items: center; gap: 6px; }
+#bonusAmount:disabled { opacity: .5; }
+#bonusReset { grid-column: 1 / -1; justify-self: start; }
+#bonusPreview { grid-column: 1 / -1; }
+#devUsers .t small { white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 480px) {
+  #bonusForm { grid-template-columns: minmax(0, 1fr) auto; }
+  #bonusForm label:first-child, #bonusSave { grid-column: 1 / -1; }
+  #devUsers .u { flex-wrap: wrap; }
+  #devUsers .t { min-width: calc(100% - 50px); }
+}
 .users { display: grid; gap: 6px; }
 .u { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--stroke); background: var(--glass-hi); }
 .u .av { width: 30px; height: 30px; font-size: 13px; border-radius: 9px; }

@@ -335,7 +335,9 @@ async function webApi(request, p, ctx, { db, acc, S, env }) {
     if (streaming.has(me.id)) return fail(429, 'Önceki yanıt hâlâ yazılıyor, bitmesini bekle.', 'busy');
     if (!acc.isAdmin(me) && limited(S, 'user:' + me.id)) return fail(429, 'Çok hızlı mesaj gönderiyorsun, bir dakika bekle.', 'rate_limit');
     const usage = await acc.consume(me);
-    if (!usage) return fail(429, acc.limitMsg(), 'daily_limit');
+    if (!usage) {
+      return json(429, { error: { message: acc.limitMsg(me), type: 'daily_limit' }, usage: await acc.usageOf(me) });
+    }
 
     const now = Date.now();
     if (!chat) {
@@ -600,7 +602,7 @@ async function handle(request, env, ctx) {
     if (!me && env.GLASSLY_OPEN_PROXY !== 'true') return fail(401, 'Glassly Bulut için giriş yapman gerekiyor.', 'auth');
     if (!acc.isAdmin(me) && limited(S, me ? 'user:' + me.id : 'ip:' + ip)) return fail(429, 'Çok hızlı istek gönderiyorsun, bir dakika bekle.', 'rate_limit');
     // Masaüstü uygulaması hakkı /auth/usage ile düşer; burada yalnızca hakkın bitip bitmediğine bakılır
-    if (me) { const q = await acc.usageOf(me); if (!q.unlimited && q.left <= 0) return fail(429, acc.limitMsg(), 'daily_limit'); }
+    if (me) { const q = await acc.usageOf(me); if (!q.unlimited && q.left <= 0) return fail(429, acc.limitMsg(me), 'daily_limit'); }
     await ensureDiscovery(S);
     let body;
     try { body = await readJSON(request); } catch (e) { return fail(e.status || 400, e.message); }

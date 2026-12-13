@@ -1,4 +1,5 @@
 // Glassly web uygulaması
+import { attachmentError, MAX_DOCUMENT_CHARS, MAX_IMAGES } from './chat-files.js';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -7,7 +8,7 @@ const qs0 = new URLSearchParams(location.search);
 // Google yönlendirmeli girişten (?gx=) dönüldüğünde "learn" kodu adres yerine saklandığı yerden gelir
 const learnCode = qs0.get('learn') || (qs0.has('gx') ? (() => { try { return localStorage.getItem('glassly.learn') || ''; } catch { return ''; } })() : '');
 
-const state = { token: '', user: null, usage: null, config: {}, chats: [], chatId: null, messages: [], busy: false, abort: null, mode: 'login', files: [], reminders: [] };
+const state = { token: '', user: null, usage: null, config: {}, chats: [], chatId: null, messages: [], busy: false, abort: null, loadingChat: false, mode: 'login', files: [], reminders: [] };
 
 // ---------------------------------------------------------------- telefon uygulaması (Capacitor)
 const Cap = window.Capacitor;
@@ -163,7 +164,8 @@ function signedOut() {
   hideApiSecret();
   $('#apiKeys').replaceChildren();
   dropToken(); Object.assign(state, { token: '', user: null, chats: [], chatId: null, messages: [] });
-  state.abort?.abort();
+  resetChatView();
+  state.files = []; input.value = ''; drawAtt(); autosize();
   try { window.google?.accounts.id.disableAutoSelect(); } catch {}
   $('#settings').hidden = true; $('#app').hidden = true; $('#auth').hidden = false;
   history.replaceState(null, '', /^[A-F0-9]{12}$/.test(learnCode) ? `/app/?learn=${learnCode}` : '/app/');
@@ -189,6 +191,7 @@ function renderEmpty() {
 $('#tasks').addEventListener('click', (e) => { const b = e.target.closest('[data-task]'); if (b) send(TASKS[b.dataset.task][2]); });
 
 async function showApp() {
+  const initialView = chatView;
   $('#auth').hidden = true; $('#app').hidden = false;
   fillUser();
   renderEmpty();
@@ -200,6 +203,7 @@ async function showApp() {
   catch (e) { if (e.status === 401) return signedOut(); }
   await loadChats();
   loadReminders();
+  if (initialView !== chatView) return;
   const m = location.hash.match(/^#c=([\w-]+)/);
   if (m) openChat(m[1]); else newChat();
   setTimeout(() => $('#input').focus(), 50);
@@ -270,8 +274,19 @@ $('#chats').addEventListener('click', async (e) => {
   if (a) { e.preventDefault(); openChat(a.closest('.chat-i').dataset.id); closeDrawer(); }
 });
 
+let chatView = 0;
+function resetChatView(loading = false) {
+  chatView++;
+  state.abort?.abort();
+  state.abort = null;
+  state.busy = false;
+  state.loadingChat = loading;
+  syncSend();
+  return chatView;
+}
+
 function newChat() {
-  if (state.busy) state.abort?.abort();
+  resetChatView();
   state.chatId = null; state.messages = [];
   history.replaceState(null, '', '/app/');
   $('#chatTitle').textContent = 'Yeni sohbet';
@@ -282,15 +297,21 @@ $('#newChat').addEventListener('click', newChat);
 $('#newChat2').addEventListener('click', newChat);
 
 async function openChat(id) {
-  if (state.busy) state.abort?.abort();
+  const view = resetChatView(true);
   try {
     const c = await api('GET', '/api/chats/' + id);
+    if (view !== chatView) return;
+    state.loadingChat = false;
+    syncSend();
     state.chatId = c.id; state.messages = c.messages;
     $('#chatTitle').textContent = c.title;
     history.replaceState(null, '', '#c=' + c.id);
     renderMessages(); renderChats();
     const sc = $('#scroll'); sc.scrollTop = sc.scrollHeight;
-  } catch (e) { toast(e.message, 'err'); newChat(); }
+  } catch (e) {
+    if (view !== chatView) return;
+    toast(e.message, 'err'); newChat();
+  }
 }
 
 // ---------------------------------------------------------------- markdown
@@ -400,7 +421,7 @@ function autosize() { input.style.height = 'auto'; input.style.height = Math.min
 function syncSend() {
   const b = $('#send');
   b.classList.toggle('stop', state.busy);
-  b.disabled = !state.busy && !input.value.trim() && !state.files.length;
+  b.disabled = state.loadingChat || (!state.busy && !input.value.trim() && !state.files.length);
   b.setAttribute('aria-label', state.busy ? 'Durdur' : 'Gönder');
   b.innerHTML = state.busy ? '<svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
 }
@@ -412,7 +433,6 @@ $('#composer').addEventListener('submit', (e) => {
   e.preventDefault();
   if (state.busy) { state.abort?.abort(); return; }
   const t = input.value.trim(); if (!t && !state.files.length) return;
-  if (state.files.some((f) => f.loading)) return toast('Dosya hazırlanıyor, bir saniye…');
   send(t);
 });
 
@@ -420,24 +440,31 @@ const nearBottom = () => { const s = $('#scroll'); return s.scrollHeight - s.scr
 const toBottom = () => { const s = $('#scroll'); s.scrollTop = s.scrollHeight; };
 
 function send(text, viaVoice) {
-  const files = state.files; state.files = []; drawAtt();
+  if (state.busy || state.loadingChat) return;
+  if (state.files.some((f) => f.loading)) return toast('Dosya hazırlanıyor, bir saniye…');
+  const files = state.files.slice();
+  const invalid = attachmentError(files);
+  if (invalid) return toast(invalid, 'err');
   const payload = files.map((f) => (f.kind === 'image' ? { name: f.name, kind: 'image', data: f.data } : { name: f.name, kind: 'text', text: f.text }));
   const shown = files.map((f) => ({ name: f.name, kind: f.kind, src: f.kind === 'image' ? f.data : undefined }));
   const content = text || (files.length ? (files.some((f) => f.kind === 'image') ? 'Bu görsele bak.' : 'Bu dosyaya bak.') : '');
-  state.voiceTurn = !!viaVoice;
-  stream({ chatId: state.chatId, text, files: payload }, { role: 'user', content, files: shown.length ? shown : undefined });
+  return stream({ chatId: state.chatId, text, files: payload },
+    { role: 'user', content, files: shown.length ? shown : undefined }, files, viaVoice);
 }
 function regenerate() {
-  if (state.busy || !state.chatId) return;
-  if (state.messages.at(-1)?.role === 'assistant') state.messages.pop();
-  stream({ chatId: state.chatId, regenerate: true }, null);
+  if (state.chatId) return stream({ chatId: state.chatId, regenerate: true });
 }
 
-async function stream(body, userMsg) {
-  if (state.busy) return;
-  if (state.usage && !state.usage.unlimited && state.usage.left <= 0) return toast(`Bugünkü ${state.usage.limit} mesaj hakkın doldu. Gece yarısı yenilenir.`, 'err');
+async function stream(body, userMsg, sentFiles = [], viaVoice = false) {
+  if (state.busy || state.loadingChat) return;
+  const quota = state.usage;
+  if (quota && !quota.unlimited && quota.left <= 0 && (!quota.reset || Date.now() < quota.reset)) {
+    return toast(`Bugünkü ${quota.limit} mesaj hakkın doldu. Gece yarısı yenilenir.`, 'err');
+  }
+  const draft = input.value;
+  let accepted = false;
   state.busy = true; syncSend();
-  if (userMsg) { state.messages.push(userMsg); input.value = ''; autosize(); }
+  if (userMsg) state.messages.push(userMsg);
   renderMessages();
   const el = document.createElement('div'); el.className = 'msg ai';
   el.innerHTML = '<img class="ava" src="/assets/logo.svg" alt="" /><div class="body"><div class="status" hidden></div><div class="xtra"></div><div class="md"><span class="typing"><i></i><i></i><i></i></span></div></div>';
@@ -453,14 +480,24 @@ async function stream(body, userMsg) {
   const ac = new AbortController(); state.abort = ac;
   try {
     const r = await fetch('/api/chat', { method: 'POST', signal: ac.signal, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + state.token }, body: JSON.stringify(body) });
+    if (state.abort !== ac) return;
     if (!r.ok || !r.body) {
       const j = await r.json().catch(() => ({}));
+      if (state.abort !== ac) return;
       if (r.status === 401) { signedOut(); return; }
       throw new Error(j.error?.message || 'Bağlantı hatası, tekrar dene.');
     }
+    accepted = true;
+    if (userMsg) {
+      if (input.value === draft && draft.trim() === body.text) input.value = '';
+      state.files = state.files.filter((file) => !sentFiles.includes(file));
+      drawAtt(); autosize();
+    }
     const reader = r.body.getReader(); const dec = new TextDecoder(); let buf = '';
     for (;;) {
-      const { done, value } = await reader.read(); if (done) break;
+      const { done, value } = await reader.read();
+      if (state.abort !== ac || ac.signal.aborted) return;
+      if (done) break;
       buf += dec.decode(value, { stream: true });
       let i;
       while ((i = buf.indexOf('\n\n')) >= 0) {
@@ -488,18 +525,30 @@ async function stream(body, userMsg) {
     if (e.name !== 'AbortError') errMsg = e.message;
   } finally {
     if (raf) cancelAnimationFrame(raf);
+    if (state.abort !== ac) return;
     state.busy = false; state.abort = null;
-    if (out.trim()) { state.messages.push({ role: 'assistant', content: out, ...meta }); if (state.voiceTurn && voiceMode()) speak(out); }
-    else if (errMsg) state.messages.push({ role: 'assistant', content: errMsg, error: true });
-    else if (userMsg && ac.signal.aborted) { /* durduruldu, yanıt yok */ }
+    if (!accepted || (body.regenerate && (!receivedDone || errMsg || ac.signal.aborted || !out.trim()))) {
+      if (userMsg) state.messages.pop();
+      if (errMsg) toast(errMsg, 'err');
+    } else if (out.trim()) {
+      if (body.regenerate && state.messages.at(-1)?.role === 'assistant') state.messages.pop();
+      state.messages.push({ role: 'assistant', content: out, ...meta });
+      if (viaVoice && voiceMode()) speak(out);
+      if (errMsg) toast(errMsg, 'err');
+    } else if (errMsg) {
+      state.messages.push({ role: 'assistant', content: errMsg, error: true });
+    }
     const c = state.chats.find((x) => x.id === state.chatId);
     if (c) { c.updated = Date.now(); state.chats = [c, ...state.chats.filter((x) => x !== c)]; renderChats(); }
     const stick = nearBottom();
     renderMessages(); syncSend();
-    if (errMsg && out.trim()) toast(errMsg, 'err');
     if (stick) toBottom();
-    state.voiceTurn = false;
-    if (ac.signal.aborted) api('GET', '/auth/usage').then((q) => { state.usage = q; fillUsage(); }).catch(() => {});
+    if (ac.signal.aborted) {
+      const view = chatView;
+      api('GET', '/auth/usage').then((q) => {
+        if (view === chatView && !state.busy && state.usage === quota) { state.usage = q; fillUsage(); }
+      }).catch(() => {});
+    }
   }
 }
 
@@ -637,17 +686,33 @@ async function addFiles(list) {
   for (const file of list) {
     if (state.files.length >= MAX_FILES) { toast(`En fazla ${MAX_FILES} dosya ekleyebilirsin.`, 'err'); break; }
     const item = { name: file.name || 'dosya', kind: file.type.startsWith('image/') ? 'image' : 'text', loading: true };
-    if (item.kind === 'image' && state.files.filter((f) => f.kind === 'image').length >= 3) { toast('Bir mesajda en fazla 3 fotoğraf olabilir.', 'err'); continue; }
+    if (item.kind === 'image' && state.files.filter((f) => f.kind === 'image').length >= MAX_IMAGES) { toast('Bir mesajda en fazla 3 fotoğraf olabilir.', 'err'); continue; }
     state.files.push(item); drawAtt();
     try {
-      if (item.kind === 'image') item.data = await shrinkImage(file);
-      else {
-        const r = await readDoc(file);
-        if (r.images) { state.files.splice(state.files.indexOf(item), 1); for (const [i, d] of r.images.entries()) state.files.push({ name: `${item.name} (sayfa ${i + 1})`, kind: 'image', data: d }); }
-        else { item.text = r.text; if (!item.text.trim()) throw new Error('Bu dosyada okunabilir metin yok.'); }
+      let prepared;
+      if (item.kind === 'image') {
+        prepared = [{ name: item.name, kind: 'image', data: await shrinkImage(file) }];
+      } else {
+        const doc = await readDoc(file);
+        prepared = doc.images
+          ? doc.images.map((data, i) => ({ name: `${item.name} (sayfa ${i + 1})`, kind: 'image', data }))
+          : [{ name: item.name, kind: 'text', text: doc.text }];
       }
-      item.loading = false;
-    } catch (err) { state.files.splice(state.files.indexOf(item), 1); toast(err.message || 'Dosya okunamadı.', 'err'); }
+      const index = state.files.indexOf(item);
+      if (index < 0) continue;
+      const ready = state.files.filter((f) => !f.loading);
+      const invalid = attachmentError([...ready, ...prepared]);
+      if (invalid) throw new Error(invalid);
+      if (state.files.length - 1 + prepared.length > MAX_FILES) {
+        throw new Error(`En fazla ${MAX_FILES} dosya ekleyebilirsin.`);
+      }
+      state.files.splice(index, 1, ...prepared);
+    } catch (err) {
+      const index = state.files.indexOf(item);
+      if (index < 0) continue;
+      state.files.splice(index, 1);
+      toast(err.message || 'Dosya okunamadı.', 'err');
+    }
     drawAtt();
   }
   input.focus();
@@ -671,7 +736,7 @@ async function readDoc(file) {
   if (n.endsWith('.pdf') || file.type === 'application/pdf') return readPdf(file);
   if (n.endsWith('.docx')) return { text: await readDocx(file) };
   if (/\.(doc|xls|xlsx|ppt|pptx|zip|rar|exe|apk|mp3|mp4)$/.test(n)) throw new Error('Bu dosya türü desteklenmiyor. PDF, Word (.docx), metin ya da fotoğraf ekleyebilirsin.');
-  return { text: (await file.text()).slice(0, 200000) };
+  return { text: await file.text() };
 }
 let pdfjs = null;
 async function readPdf(file) {
@@ -679,14 +744,16 @@ async function readPdf(file) {
   pdfjs.GlobalWorkerOptions.workerSrc = '/assets/vendor/pdf.worker.min.mjs';
   const doc = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
   let text = '';
-  for (let i = 1; i <= Math.min(doc.numPages, 80) && text.length < 120000; i++) {
+  if (doc.numPages > 80) throw new Error('PDF en fazla 80 sayfa olabilir. Dosyayı bölerek gönder.');
+  for (let i = 1; i <= doc.numPages && text.length <= MAX_DOCUMENT_CHARS; i++) {
     const tc = await (await doc.getPage(i)).getTextContent();
     text += `\n--- Sayfa ${i} ---\n` + tc.items.map((x) => x.str + (x.hasEOL ? '\n' : ' ')).join('');
   }
   if (text.replace(/--- Sayfa \d+ ---|\s/g, '').length > 40) return { text };
-  // Taranmış PDF: ilk sayfalar fotoğraf olarak gönderilir
+  // Taranmış PDF'nin her sayfası bir görsel olarak gönderilir.
+  if (doc.numPages > MAX_IMAGES) throw new Error('Taranmış PDF en fazla 3 sayfa olabilir. Dosyayı bölerek gönder.');
   const images = [];
-  for (let i = 1; i <= Math.min(doc.numPages, 3); i++) {
+  for (let i = 1; i <= doc.numPages; i++) {
     const page = await doc.getPage(i); const vp = page.getViewport({ scale: 1.6 });
     const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
     await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;

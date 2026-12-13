@@ -3,6 +3,7 @@
 // geliştirici paneli (/admin), web sohbeti (/api) ve masaüstü uygulamasının bağlandığı
 // OpenAI uyumlu bulut (/v1). Veriler Cloudflare D1'de durur.
 
+import { attachmentError } from '../public/app/chat-files.js';
 import { CORS, setupPool, publicModels, limited, ensureDiscovery, openUpstream } from './pool.js';
 import { openDB } from './db.js';
 import { createAccounts } from './auth.js';
@@ -315,17 +316,16 @@ async function webApi(request, p, ctx, { db, acc, S, env }) {
   if (p === '/api/chat' && request.method === 'POST') {
     let b;
     try { b = await readJSON(request, 9e6); } catch (e) { return fail(e.status || 400, e.message); }
-    let text = String(b.text || '').trim().slice(0, 32000);
-    // Ekler: fotoğraflar (data URL) ve metne çevrilmiş belgeler
-    const files = []; const images = []; let textBudget = 80000;
-    for (const f of (Array.isArray(b.files) ? b.files : []).slice(0, 6)) {
-      const name = String(f?.name || 'dosya').slice(0, 120);
-      if (f?.kind === 'image' && /^data:image\/(png|jpe?g|webp|gif);base64,/.test(f.data || '') && f.data.length < 2.2e6 && images.length < 3) {
-        images.push({ name, data: f.data });
-      } else if (f?.kind === 'text' && typeof f.text === 'string' && textBudget > 0) {
-        const t = f.text.slice(0, Math.min(textBudget, 60000)); textBudget -= t.length;
-        files.push({ name, kind: 'text', text: t, size: f.text.length });
-      }
+    let text = String(b.text || '').trim();
+    if (text.length > 32000) return fail(400, 'Mesaj en fazla 32.000 karakter olabilir.');
+    const attachments = b.files ?? [];
+    const invalid = attachmentError(attachments, 6);
+    if (invalid) return fail(400, invalid);
+    const files = []; const images = [];
+    for (const f of attachments) {
+      const name = String(f.name || 'dosya').slice(0, 120);
+      if (f.kind === 'image') images.push({ name, data: f.data });
+      else files.push({ name, kind: 'text', text: f.text, size: f.text.length });
     }
     if (!text && (images.length || files.length)) text = images.length ? 'Bu görsele bak.' : 'Bu dosyaya bak.';
     let chat = b.chatId ? await db.one('SELECT * FROM chats WHERE id = ? AND uid = ?', String(b.chatId), me.id) : null;
@@ -342,12 +342,13 @@ async function webApi(request, p, ctx, { db, acc, S, env }) {
       chat = { id: crypto.randomUUID(), title: title(b.text ? text : (images[0] || files[0])?.name || text), created: now, updated: now };
       await db.run('INSERT INTO chats (id, uid, title, created, updated) VALUES (?, ?, ?, ?, ?)', chat.id, me.id, chat.title, now, now);
     }
-    let history = await db.all('SELECT id, role, content, meta FROM messages WHERE chat_id = ? ORDER BY id DESC LIMIT 41', chat.id);
+    let history = await db.all('SELECT id, role, content, meta, t FROM messages WHERE chat_id = ? ORDER BY id DESC LIMIT 41', chat.id);
     history.reverse();
     let liveImages = images;
+    let previousAnswer = null;
     if (b.regenerate) {
       const last = history[history.length - 1];
-      if (last?.role === 'assistant') { await db.run('DELETE FROM messages WHERE id = ?', last.id); history.pop(); }
+      if (last?.role === 'assistant') previousAnswer = history.pop();
       if (!history.length || history[history.length - 1].role !== 'user') { await acc.refund(me); return fail(400, 'Yeniden yazılacak mesaj yok.'); }
       // Yeniden yazarken son mesajdaki fotoğraflar tekrar modele verilir
       const lm = parseMeta(history[history.length - 1].meta);
@@ -376,10 +377,12 @@ async function webApi(request, p, ctx, { db, acc, S, env }) {
 
     const { readable, writable } = new TransformStream();
     const w = writable.getWriter(); const enc = new TextEncoder();
-    const send = (o) => w.write(enc.encode(`data: ${JSON.stringify(o)}\n\n`)).catch(() => {});
+    let disconnected = false;
+    const send = (o) => w.write(enc.encode(`data: ${JSON.stringify(o)}\n\n`)).catch(() => { disconnected = true; });
     streaming.add(me.id);
     const work = (async () => {
       let out = ''; const ameta = {}; const notes = [];
+      let completed = false;
       const heartbeat = setInterval(() => { send({ type: 'ping' }); }, 15000);
       const createImage = async (prompt) => {
         if (!await acc.consumeExtra(me, 'img', Number(env.GLASSLY_IMAGE_LIMIT || 15))) {
@@ -402,6 +405,12 @@ async function webApi(request, p, ctx, { db, acc, S, env }) {
         const directImage = !parseMeta(history.at(-1).meta).files?.length && explicitImagePrompt(lastUser);
         if (directImage) {
           const error = await createImage(directImage);
+          if (error && previousAnswer) {
+            await send({ type: 'error', message: error });
+            await acc.refund(me).catch(() => {});
+            return;
+          }
+          completed = true;
           out = error || 'İşte istediğin görsel.';
           await send({ type: 'delta', text: out });
           return;
@@ -440,6 +449,11 @@ async function webApi(request, p, ctx, { db, acc, S, env }) {
           }
           if (pl.image) {
             const error = await createImage(pl.image);
+            if (error && previousAnswer) {
+              await send({ type: 'error', message: error });
+              await acc.refund(me).catch(() => {});
+              return;
+            }
             if (error) notes.push('Görsel isteğinin sonucu: ' + error + ' Kullanıcıya kısaca bildir.');
             else notes.push(`İstenen görseli oluşturdun ve cevabının üstünde gösteriliyor (görselin tarifi: ${pl.image}). Görseli 1-2 cümleyle, Türkçe ve sıcak bir dille sun; istersen değiştirebileceğini söyle. Bağlantı ya da Markdown görsel etiketi ekleme.`);
           }
@@ -486,21 +500,48 @@ async function webApi(request, p, ctx, { db, acc, S, env }) {
           onRetry: () => send({ type: 'status', text: 'Yanıt tamamlanıyor…' }),
         });
         if (!out.trim() && !ameta.images) throw new Error('boş yanıt');
+        completed = true;
       } catch (e) {
         log('sohbet hatası', e.message);
-        if (ameta.images && !out.trim()) out = 'İşte istediğin görsel.';
-        if (out.trim() && !request.signal?.aborted) await send({ type: 'error', message: 'Yanıt tamamlanamadı. “Devam et” yazarak sürdürebilirsin.' });
-        if (!out.trim()) { await acc.refund(me).catch(() => {}); await send({ type: 'error', message: request.signal?.aborted ? 'Durduruldu.' : 'Şu an yanıt veremiyorum, birazdan tekrar dene.' }); }
+        if (ameta.images && !out.trim()) {
+          completed = true;
+        } else if (out.trim() && !request.signal?.aborted) {
+          const message = previousAnswer ? 'Yanıt yenilenemedi. Önceki yanıt korundu.' : 'Yanıt tamamlanamadı. “Devam et” yazarak sürdürebilirsin.';
+          await send({ type: 'error', message });
+        }
+        if (!out.trim() && !ameta.images) {
+          await acc.refund(me).catch(() => {});
+          await send({ type: 'error', message: request.signal?.aborted ? 'Durduruldu.' : 'Şu an yanıt veremiyorum, birazdan tekrar dene.' });
+        }
       } finally {
         clearInterval(heartbeat);
-        streaming.delete(me.id);
-        if (ameta.images && !out.trim()) out = 'İşte istediğin görsel.';
-        if (out.trim()) {
-          await db.batch([
-            ['INSERT INTO messages (chat_id, role, content, t, meta) VALUES (?, ?, ?, ?, ?)', chat.id, 'assistant', out, Date.now(), Object.keys(ameta).length ? JSON.stringify(ameta) : ''],
-            ['UPDATE chats SET updated = ? WHERE id = ?', Date.now(), chat.id],
-          ]).catch((e) => log('kayıt hatası', e.message));
+        if (ameta.images && !out.trim()) {
+          out = 'İşte istediğin görsel.';
+          await send({ type: 'delta', text: out });
         }
+        const canReplace = completed && !disconnected && !request.signal?.aborted;
+        if (out.trim() && (!previousAnswer || canReplace)) {
+          const timestamp = Date.now();
+          const meta = Object.keys(ameta).length ? JSON.stringify(ameta) : '';
+          // Yalnızca üretim başlarken gördüğümüz son yanıtı değiştir.
+          const write = previousAnswer
+            ? [`UPDATE messages SET content = ?, t = ?, meta = ?
+                WHERE id = ? AND chat_id = ? AND t = ?
+                AND id = (SELECT MAX(id) FROM messages WHERE chat_id = ?)`,
+              out, timestamp, meta, previousAnswer.id, chat.id, previousAnswer.t, chat.id]
+            : ['INSERT INTO messages (chat_id, role, content, t, meta) VALUES (?, ?, ?, ?, ?)', chat.id, 'assistant', out, timestamp, meta];
+          try {
+            const [result] = await db.batch([
+              write,
+              ['UPDATE chats SET updated = ? WHERE id = ? AND changes() > 0', timestamp, chat.id],
+            ]);
+            if (!result.meta.changes) await send({ type: 'error', message: 'Sohbet değişti. Son mesajları görmek için sohbeti tekrar aç.' });
+          } catch (e) {
+            log('kayıt hatası', e.message);
+            await send({ type: 'error', message: 'Yanıt kaydedilemedi. Lütfen tekrar dene.' });
+          }
+        }
+        streaming.delete(me.id);
         await send({ type: 'done', usage: await acc.usageOf(me).catch(() => usage) });
         await w.close().catch(() => {});
       }

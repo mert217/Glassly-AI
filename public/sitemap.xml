@@ -990,6 +990,9 @@
     <xhtml:link rel="alternate" hreflang="zh-TW" href="https://glassly.biz/zh-tw/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://glassly.biz/en/" />
   </url>
+  <url><loc>https://glassly.biz/rehber/metin-bolucu/</loc></url>
+  <url><loc>https://glassly.biz/rehber/pdf-okuma/</loc></url>
+  <url><loc>https://glassly.biz/rehber/karar-notu/</loc></url>
   <url><loc>https://glassly.biz/gizlilik</loc><lastmod>2026-12-14</lastmod><changefreq>yearly</changefreq><priority>0.3</priority></url>
   <url><loc>https://glassly.biz/kosullar</loc><lastmod>2026-12-14</lastmod><changefreq>yearly</changefreq><priority>0.3</priority></url>
 </urlset>

@@ -3,6 +3,7 @@
 // kendi dilinde başlık ve açıklama görür (hreflang ile birbirine bağlı). Sitemap de güncellenir.
 // Çeviriler lang/<dil>.json dosyalarından gelir (önce: node scripts/dil-uret.mjs).
 // Kullanım: node scripts/sayfalar-uret.mjs     (index.html veya çeviri değişince tekrar çalıştır)
+import { guides, writeGuides } from './rehber.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -40,6 +41,17 @@ const indexPath = path.join(PUB, 'index.html');
 let source = fs.readFileSync(indexPath, 'utf8');
 if (!/<!-- hreflang:start -->/.test(source)) throw new Error('index.html içinde hreflang işaretleri yok.');
 source = source.replace(/<!-- hreflang:start -->[\s\S]*?<!-- hreflang:end -->/, () => hreflang);
+writeGuides(PUB, SITE);
+const cards = guides.map(([slug, title, desc]) =>
+  `<a class="card glass" href="/rehber/${slug}/"><h3>${title}</h3><p>${desc}</p></a>`).join('\n');
+source = source.replace(/<!-- guides:start -->[\s\S]*?<!-- guides:end -->/, `<!-- guides:start -->
+<section id="rehberler"><div class="wrap">
+  <div class="kicker">Araçlar ve rehberler</div>
+  <h2>Bir belgeyle çalışmaya başla</h2>
+  <p class="sub">Üye olmadan kullanabileceğin araçlar ve adım adım örnekler.</p>
+  <div class="grid">${cards}</div>
+</div></section>
+<!-- guides:end -->`);
 fs.writeFileSync(indexPath, source);
 
 const today = new Date().toISOString().slice(0, 10);
@@ -51,6 +63,7 @@ const home = (loc) => `  <url><loc>${loc}</loc><lastmod>${today}</lastmod><chang
 fs.writeFileSync(path.join(PUB, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
 ${[SITE + '/', ...have.map(({ l }) => urlOf(l))].map(home).join('\n')}
+${guides.map(([slug]) => `  <url><loc>${SITE}/rehber/${slug}/</loc></url>`).join('\n')}
   <url><loc>${SITE}/gizlilik</loc><lastmod>${today}</lastmod><changefreq>yearly</changefreq><priority>0.3</priority></url>
   <url><loc>${SITE}/kosullar</loc><lastmod>${today}</lastmod><changefreq>yearly</changefreq><priority>0.3</priority></url>
 </urlset>
@@ -59,7 +72,10 @@ ${[SITE + '/', ...have.map(({ l }) => urlOf(l))].map(home).join('\n')}
 // 3) Her dil için sayfayı üret
 function build(dict, [code, dir, locale, textDir]) {
   const used = new Set();
-  let html = source.split(/(<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>)/).map((seg) => {
+  let html = source
+    .replace(/  <!-- guides:start -->[\s\S]*?<!-- guides:end -->\n/, '')
+    .replace('<a class="link" href="#rehberler">Rehberler</a>', '')
+    .split(/(<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>)/).map((seg) => {
     if (/^<script[^>]*application\/ld\+json/.test(seg)) {
       return seg.replace(/(<script[^>]*>)([\s\S]*?)(<\/script>)/, (_, a, body, c) => {
         const walk = (n) => {

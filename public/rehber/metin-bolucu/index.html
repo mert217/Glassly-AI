@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="tr" data-theme="frost">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Uzun metinleri TXT dosyalarına böl | Glassly</title>
+<meta name="description" content="Metni tarayıcında parçalara ayır, karakter sayılarını kontrol et ve bölümleri ayrı ayrı indir.">
+<link rel="canonical" href="https://glassly.biz/rehber/metin-bolucu/">
+<link rel="stylesheet" href="/assets/glass.css">
+<link rel="stylesheet" href="/assets/guide.css">
+</head>
+<body>
+<header><a href="/"><img width="32" height="32" alt="" src="/assets/logo.svg">Glassly</a><a href="https://ai.glassly.biz/">Uygulamayı aç ↗</a></header>
+<main><article><small>Glassly rehberleri · <time datetime="2026-12-14">14 Aralık 2026</time></small>
+<h1>Uzun metinleri TXT dosyalarına böl</h1>
+<p>Uzun bir raporu Glassly’ye eklerken “Bir belge en fazla 60.000 karakter olabilir” uyarısı aldıysan metni buraya yapıştır. Araç, her bölümü ayrı bir TXT dosyası olarak kaydetmeni sağlar. Metin bu sayfada işlenir ve bir sunucuya gönderilmez.</p>
+<div class="box">
+<label for="source">Bölünecek metin</label>
+<textarea id="source" rows="7" autocomplete="off" spellcheck="false" placeholder="Metni buraya yapıştır veya örneği dene"></textarea>
+<label for="limit">Parça başına karakter sınırı</label>
+<select id="limit"><option value="60000">60.000</option><option value="20000">20.000</option><option value="5000">5.000</option><option value="1000">1.000</option></select>
+<div class="actions"><button id="demo">Örnek metin yükle</button><button id="clear">Temizle</button></div>
+<p id="status" role="status"></p>
+<div id="result" hidden>
+<label for="part">Önizlenecek bölüm</label>
+<select id="part"></select>
+<textarea rows="5" readonly id="preview" aria-label="Seçili bölüm"></textarea>
+<div class="actions"><button id="download">TXT indir</button><button id="copy">Kopyala</button></div>
+</div>
+</div>
+<noscript>Metni otomatik bölmek için JavaScript gerekir. Aşağıdaki yöntemi elle de uygulayabilirsin.</noscript>
+<script type="module" src="/assets/split.js"></script>
+<h2>Birden fazla parçayı nasıl göndermelisin?</h2>
+<p>Glassly web uygulamasında tek bir metin eki 60.000, bir mesajdaki metin eklerinin toplamı 80.000 karakterle sınırlı. Örneğin 95.000 karakterlik bir raporu ikiye bölsen de iki dosyayı aynı mesaja ekleyemezsin. Önce ilk dosyayı gönder, sonra aynı sohbette ikinciyi ekle. Bu sınırlar belge ekleri için geçerli.</p>
+<p>Araç önce paragraf sonunu, sonra satır sonunu ve boşluğu arar. Yakında uygun bir yer bulamazsa uzun satırı sınırdan keser. Sayım, Glassly ile aynı şekilde UTF-16 birimlerini kullanır. Bazı emojiler iki birim sayılır. Parçaları sırayla birleştirdiğinde özgün metni elde edersin.</p>
+<h2>Her parçadan karşılaştırılabilir bir sonuç al</h2>
+<p>Örneğin bir proje raporundan kararları çıkarıyorsan her dosyayla birlikte aynı talimatı gönder. Dosya numarasını değiştir.</p>
+<blockquote>Bu dosya raporun 1. bölümü. Yalnızca kesinleşmiş kararları çıkar. Her satırda karar, sorumlu, tarih ve kararı destekleyen kısa alıntı olsun. Eksik alanlara “belirtilmemiş” yaz. Önerileri ayrı listele.</blockquote>
+<p>Son aşamada tabloları tek belgede birleştir. Aynı kararın iki farklı tarihi varsa ikisini de sakla ve kaynağa dön. Özellikle son paragrafı sonraki parçanın ilk paragrafıyla birlikte oku. Bir sonraki cümle önceki kararı geçersiz kılmış olabilir.</p>
+
+</article>
+<aside><h2>Diğer rehberler</h2><a href="/rehber/pdf-okuma/">PDF’de eksik sayfaları nasıl fark edersin? →</a>
+<a href="/rehber/karar-notu/">Toplantı notundan takip e-postasına →</a></aside>
+</main>
+<footer><a href="/">Ana sayfa</a><a href="/gizlilik/">Gizlilik</a><a href="mailto:destek@glassly.biz">destek@glassly.biz</a></footer>
+</body></html>

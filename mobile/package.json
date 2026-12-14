@@ -1,7 +1,7 @@
 {
   "name": "glassly-mobile",
   "private": true,
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "Glassly Android uygulaması (ai.glassly.biz arayüzünü açar)",
   "scripts": {
     "android": "cap add android && capacitor-assets generate --android && cap sync android"

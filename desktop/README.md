@@ -19,7 +19,7 @@
 - **Komut paleti**: `Ctrl/⌘ + K`.
 - **Yetenekler (skills)**: Türkçe hazır yetenekler (Türkçe yanıt, git commit, kod inceleme, proje tanıtımı). Uygulama içinden düzenlenebilir.
 - **Otomatik model değişimi**: bir model limite takılırsa Glassly onu geçici olarak kilitler, sıradaki ücretsiz modele geçer ve yanıtı kaldığı yerden sürdürür. İstersen her mesajda modeller arasında dönüşümlü de kullanabilir (Ayarlar → Modeller).
-- **Glassly Bulut**: kendi sunucunda çalıştırdığın model havuzu (`server/`). Birçok sağlayıcıyı ve anahtarı tek adreste toplar, limit dolanı atlayıp sıradakine geçer. Kullanıcılar hiçbir anahtar girmeden kullanır.
+- **Glassly Bulut** uygulaması varsayılan olarak `https://ai.glassly.biz/v1` adresine bağlanır.
 - **Günlük ve Kod sekmeleri**: Günlük sekmesi e-posta, plan, çeviri, özet gibi gündelik işler içindir; dosya düzenlemez, komut çalıştırmaz. Kod sekmesi proje klasörüyle çalışan kod asistanıdır.
 - **Bağlantılar**: Gmail (ara, oku, özetle, taslak yaz, gönder), Google Drive (ara, oku, belge oluştur) ve GitHub (depolar, issue/PR, dosya, yorum). Gönderme ve oluşturma işlemlerinden önce onay penceresi çıkar. Özel MCP sunucuları da eklenebilir.
 - **Tek asistan**: arayüz ve sohbet tek bir asistan olarak "Glassly" görünür; arka plandaki model değişimi sessizce yapılır.
@@ -72,15 +72,9 @@ npm run dist:linux   # Linux (AppImage + deb)
 
 Çıktılar `release/` klasörüne yazılır.
 
-## Glassly Bulut (sınırsıza yakın kullanım)
+## Glassly Bulut
 
-`server/` klasöründeki sunucuyu kendi alan adında çalıştır, sonra paketlemeden önce `resources/cloud.json` içine adresini yaz:
-
-```json
-{ "name": "Glassly Bulut", "url": "https://api.glaslly.biz/v1", "key": "" }
-```
-
-Ayrıntılar: [server/README.md](server/README.md).
+Bulut adresi `resources/cloud.json` dosyasından okunur. Sunucu kaynak kodu [glassly-app](https://github.com/mert217/glassly-app) deposundadır.
 
 ## Bağlantılar: tek tıkla bağlanma
 
@@ -140,7 +134,6 @@ src/main/       Electron ana süreç
 src/renderer/   arayüz (vanilla JS, derleme adımı yok)
 resources/skills/  hazır yetenekler
 tools/mock-engine.js  test için sahte opencode sunucusu
-server/         Glassly Bulut: OpenAI uyumlu model havuzu (kendi sunucun)
 ```
 
 Motor kendi yalıtılmış klasörlerinde (XDG) çalışır, sadece `127.0.0.1` üzerinde dinler ve her açılışta rastgele bir parola ile korunur. Bilgisayarındaki diğer opencode kurulumlarına dokunmaz.

@@ -1,10 +1,9 @@
 // Tanıtım sayfasının (public/index.html) her dil için hazır kopyasını üretir: public/<dil>/index.html
 // Arama motorları dili sayfanın kendi HTML'inden okur; bu sayede her ülkeden arayan kişi sonuçlarda
 // kendi dilinde başlık ve açıklama görür (hreflang ile birbirine bağlı). Sitemap de güncellenir.
-// Çeviriler public/app/lang/<dil>.js dosyalarından gelir (önce: node scripts/dil-uret.mjs).
+// Çeviriler lang/<dil>.json dosyalarından gelir (önce: node scripts/dil-uret.mjs).
 // Kullanım: node scripts/sayfalar-uret.mjs     (index.html veya çeviri değişince tekrar çalıştır)
 import fs from 'node:fs';
-import vm from 'node:vm';
 import path from 'node:path';
 
 const PUB = path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'public');
@@ -19,10 +18,9 @@ const LANGS = [
 ];
 
 const loadDict = (code) => {
-  const f = path.join(PUB, 'app/lang', code + '.js');
+  const f = path.join(PUB, '..', 'lang', code + '.json');
   if (!fs.existsSync(f)) return null;
-  const c = { window: {} }; vm.runInNewContext(fs.readFileSync(f, 'utf8'), c);
-  return c.window.GLASSLY_I18N?.[code] || null;
+  return JSON.parse(fs.readFileSync(f, 'utf8'));
 };
 
 const escHtml = (v) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');

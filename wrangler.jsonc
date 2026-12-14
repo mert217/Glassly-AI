@@ -1,30 +1,15 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "glassly-ai",
-  "main": "src/index.js",
+  "main": "routes.js",
   "compatibility_date": "2026-05-01",
-  "compatibility_flags": ["nodejs_compat", "enable_request_signal"],
   "observability": { "enabled": true },
-  // Tanıtım sayfası ve web uygulaması. API yolları önce Worker'a gider.
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
-    "not_found_handling": "404-page",
-    "run_worker_first": ["/api/*", "/auth/*", "/admin/*", "/v1/*", "/v1", "/health", "/connect/*"]
+    "run_worker_first": ["/app", "/app/*", "/api/*", "/auth/*", "/admin/*", "/connect/*", "/v1", "/v1/*", "/health"],
+    "not_found_handling": "404-page"
   },
-  // Hesaplar, oturumlar ve sohbetler. "database_id" yazmana gerek yok:
-  // ilk yayınlamada Cloudflare "glassly-db" adlı D1 veritabanını kendisi oluşturur.
-  "d1_databases": [{ "binding": "DB", "database_name": "glassly-db" }],
-  // Cloudflare'in ücretsiz Workers AI'ı: anahtar gerekmez, günlük ücretsiz kota vardır
-  "ai": { "binding": "AI" },
-  // glassly.biz alan adı panelden bağlanır: Settings → Domains & Routes → Add → Custom domain
-  "workers_dev": true,
-  "vars": {
-    "GLASSLY_DAILY_LIMIT": "50",
-    "GLASSLY_ADMINS": "ahmetmertevci@gmail.com",
-    "GLASSLY_IMAGE_LIMIT": "15",
-    "GLASSLY_TIMEZONE": "Europe/Istanbul",
-    "GLASSLY_GOOGLE_CLIENT_IDS": "95721514458-rjd8iqovm05gejniu25gokc5k9hm5pud.apps.googleusercontent.com,95721514458-ggmgiboe1b9c8ksmhr99idgv9jgvaoab.apps.googleusercontent.com",
-    "GLASSLY_GOOGLE_WEB_CLIENT_ID": "95721514458-ggmgiboe1b9c8ksmhr99idgv9jgvaoab.apps.googleusercontent.com"
-  }
+  "services": [{ "binding": "APP", "service": "glassly-app" }],
+  "workers_dev": true
 }

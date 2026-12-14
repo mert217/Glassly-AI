@@ -1,21 +1,21 @@
-// Tüm diller için arayüz çevirisini bir kez üretir ve public/app/lang/<dil>.js dosyalarına yazar.
+// Tüm diller için arayüz çevirisini bir kez üretir ve lang/<dil>.json dosyalarına yazar.
 // Kullanım:   node scripts/dil-uret.mjs                 (hepsi)
 //             node scripts/dil-uret.mjs de,fr           (sadece seçilenler)
-//             node scripts/dil-uret.mjs --site https://glassly.biz
+//             node scripts/dil-uret.mjs --site https://ai.glassly.biz
 // Önce siteyi yayınla (wrangler deploy): çeviriyi sitedeki /api/translate ucundan alır.
-// en.js değişince bunu tekrar çalıştır.
+// en.json değişince bunu tekrar çalıştır.
 import fs from 'node:fs';
 import path from 'node:path';
 
 const args = process.argv.slice(2);
 const si = args.indexOf('--site');
-const SITE = (si >= 0 ? args[si + 1] : 'https://glassly-ai.ahmetmertevci.workers.dev').replace(/\/$/, '');
+const SITE = (si >= 0 ? args[si + 1] : 'https://ai.glassly.biz').replace(/\/$/, '');
 const only = args.filter((a, i) => !a.startsWith('--') && args[i - 1] !== '--site')[0]?.split(',').filter(Boolean);
-const DIR = path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'public', 'app', 'lang');
+const DIR = path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'lang');
 const CODES = ['de', 'es', 'fr', 'it', 'pt', 'ru', 'uk', 'pl', 'nl', 'sv', 'cs', 'ro', 'hu', 'el', 'az', 'ar', 'fa', 'he', 'hi', 'bn', 'id', 'ms', 'vi', 'th', 'ja', 'ko', 'zh-CN', 'zh-TW'];
 
-const src = fs.readFileSync(path.join(DIR, 'en.js'), 'utf8');
-const en = JSON.parse(src.slice(src.indexOf('.en=') + 4, src.lastIndexOf('}') + 1));
+const src = fs.readFileSync(path.join(DIR, 'en.json'), 'utf8');
+const en = JSON.parse(src);
 const values = [...new Set(Object.values(en))];
 
 async function chunk(lang, texts) {
@@ -49,7 +49,7 @@ for (const code of todo) {
   const tr = done[base];
   const dict = {}; let miss = 0;
   for (const [k, v] of Object.entries(en)) { if (tr[v]) dict[k] = tr[v]; else { dict[k] = v; miss++; } }
-  fs.writeFileSync(path.join(DIR, code + '.js'), `window.GLASSLY_I18N=window.GLASSLY_I18N||{};window.GLASSLY_I18N[${JSON.stringify(code)}]=${JSON.stringify(dict)};\n`);
+  fs.writeFileSync(path.join(DIR, code + '.json'), JSON.stringify(dict, null, 2) + '\n');
   console.log(miss ? `${Object.keys(dict).length - miss}/${Object.keys(dict).length} (eksikler İngilizce kaldı)` : 'tamam');
 }
 console.log('\nBitti. Şimdi: git add -A && git commit -m "Dil dosyaları" && git push && npx wrangler deploy');

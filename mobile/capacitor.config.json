@@ -3,7 +3,7 @@
   "appName": "Glassly",
   "webDir": "www",
   "server": {
-    "url": "https://glassly.biz/app/",
+    "url": "https://ai.glassly.biz/",
     "androidScheme": "https",
     "allowNavigation": ["glassly.biz", "*.glassly.biz"],
     "errorPath": "offline.html"

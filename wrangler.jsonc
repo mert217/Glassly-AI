@@ -7,9 +7,9 @@
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
-    "run_worker_first": ["/app", "/app/*", "/api/*", "/auth/*", "/admin/*", "/connect/*", "/v1", "/v1/*", "/health"],
+    "run_worker_first": ["/app", "/app/*", "/api/*", "/auth/*", "/admin/*", "/connect/*", "/v1", "/v1/*", "/health", "/desktop-verify", "/desktop-verify/*"],
     "not_found_handling": "404-page"
   },
-  "services": [{ "binding": "APP", "service": "glassly-app" }],
+  "services": [{ "binding": "APP", "service": "glassly-app-next" }],
   "workers_dev": true
 }

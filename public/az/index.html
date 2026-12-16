@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <link rel="manifest" href="/manifest.webmanifest" />
-<meta name="theme-color" content="#edf2f1" />
+<meta name="theme-color" content="#faf7f2" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>“Glassly” – “Glassly.biz” üçün “Free AI Assistant”</title>
 <meta name="description" content="“Glasly” – bir proqramdır və hər gün 50 SMS-dən çox SMS-ə ehtiyac var." />
@@ -48,12 +48,12 @@
 <meta property="og:url" content="https://glassly.biz/az/" />
 <meta property="og:title" content="“Glassly” – Free AI Assistant" />
 <meta property="og:description" content="“Glasly” – bir proqramdır və hər gün 50 SMS-dən çox SMS-ə ehtiyac var." />
-<meta property="og:image" content="https://glassly.biz/assets/frost.webp" />
+<meta property="og:image" content="https://glassly.biz/assets/desktop-ember.webp" />
 <meta property="og:image:alt" content="“Glassly AI” köməkçisinin ekran görüntüsü" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="“Glassly” – Free AI Assistant" />
 <meta name="twitter:description" content="“Glasly” – bir proqramdır və hər gün 50 SMS-dən çox SMS-ə ehtiyac var." />
-<meta name="twitter:image" content="https://glassly.biz/assets/frost.webp" />
+<meta name="twitter:image" content="https://glassly.biz/assets/desktop-ember.webp" />
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -91,7 +91,7 @@
   ]
 }
 </script>
-<meta name="theme-color" content="#edf2f1" />
+<meta name="theme-color" content="#faf7f2" />
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="stylesheet" href="/assets/glass.css" />
@@ -109,7 +109,7 @@
   .pill b { padding: 2px 8px; border-radius: 999px; background: linear-gradient(135deg, #7a68ff, #3fb8ff); color: #fff; font-weight: 600; font-size: 11.5px; }
   h1 { font-size: clamp(40px, 7vw, 76px); line-height: 1.02; letter-spacing: -.035em; margin: 22px auto 18px; max-width: 14ch; font-weight: 700; }
   h1 .grad { background: linear-gradient(100deg, #b4a8ff 10%, #6fd8ff 55%, #f19be8 95%); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  [data-theme='frost'] h1 .grad { background-image: linear-gradient(100deg, #145c62, #17676c 55%, #c93fb3); }
+  [data-theme='frost'] h1 .grad { background-image: linear-gradient(100deg, #a44724, #914221 55%, #c93fb3); }
   .lead { font-size: clamp(16px, 2vw, 19px); color: var(--text-2); max-width: 58ch; margin: 0 auto 30px; }
   .ctas { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
   .ctas small { display: block; width: 100%; color: var(--muted); font-size: 13px; margin-top: 4px; }
@@ -195,11 +195,7 @@
       <small>Hər gün 50 mesaj.</small>
     </div>
     <figure class="shot glass reveal">
-      <img id="shotImg" src="/assets/frost.webp" alt="“Glassly” desktop proqramının ekran görüntüsü" width="1400" height="880" fetchpriority="high" />
-      <div class="swap glass" role="group" aria-label="Təmiz">
-        <button type="button" data-shot="frost" aria-pressed="true">Frost</button>
-        <button type="button" data-shot="aurora" aria-pressed="false">Aurora</button>
-      </div>
+      <img id="shotImg" src="/assets/desktop-ember.webp" alt="“Glassly” desktop proqramının ekran görüntüsü" width="1400" height="880" fetchpriority="high" />
     </figure>
   </div>
 
@@ -264,12 +260,6 @@
 
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
-  // Tema önizlemesi
-  const img = document.getElementById('shotImg');
-  document.querySelectorAll('[data-shot]').forEach((b) => b.addEventListener('click', () => {
-    img.src = '/assets/' + b.dataset.shot + '.webp';
-    document.querySelectorAll('[data-shot]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-  }));
   // İşletim sistemini tanı, uygun indirmeyi öne çıkar
   const ua = navigator.userAgent;
   const os = /Windows/i.test(ua) ? 'windows' : /Android/i.test(ua) ? 'android' : /iPhone|iPad/i.test(ua) ? '' : /Mac/i.test(ua) ? 'mac' : /Ubuntu|Debian/i.test(ua) ? 'ubuntu' : /Linux/i.test(ua) ? 'linux' : '';

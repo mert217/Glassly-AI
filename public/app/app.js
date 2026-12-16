@@ -170,11 +170,8 @@ $('#authForm').addEventListener('submit', async (e) => {
 });
 
 function initGoogle() {
-  if (location.hostname === 'glassly.biz') {
-    // Keep Google on the established OAuth origin until apex OAuth is verified.
-    $('#legacyGoogle').hidden = false;
-    return;
-  }
+  const apex = location.hostname === 'glassly.biz';
+  if (apex) $('#legacyGoogle').hidden = false;
   const id = state.config.googleClientId;
   if (!id) return;
   if (isApp) {
@@ -186,7 +183,8 @@ function initGoogle() {
   // veremeyip beyaz ekranda kalır. Bu yüzden mobil/bağımsız modda pencere kullanmayan yöntemler seçilir.
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   const mobile = standalone || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-  const redirect = mobile && state.config.googleRedirect === true;
+  // Apex uses the authorized JavaScript origin, without requiring a redirect URI.
+  const redirect = !apex && mobile && state.config.googleRedirect === true;
   googleRedirectMode = redirect;
   const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
   s.onload = async () => {

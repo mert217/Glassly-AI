@@ -16,3 +16,10 @@ Web uygulaması ve tüm API’ler [glassly-app](https://github.com/mert217/glass
 2. Bu depoyu `npm run deploy` ile `glassly-ai` olarak yayınla. Site yalnızca statik dosyalar ve APP servis bağlantısı kullanır. D1 ve Workers AI bağlantıları glassly-app üzerinde kalır. Mevcut veritabanını silme.
 3. Eski `/app/` bağlantıları ai.glassly.biz adresine gider. Önceki istemcilerin API isteklerini `routes.js` doğrudan glassly-app’e iletir. Alan adı değişince web kullanıcılarının yeniden giriş yapması gerekebilir.
 4. Masaüstü ve Android paketleri için GitHub Actions iş akışlarını kullan. Yeni sürümler doğrudan ai.glassly.biz adresine bağlanır. Masaüstü bulut adresi `desktop/resources/cloud.json` içinde tanımlıdır.
+
+### Canlı adres geçişi: uyumluluk aşaması
+
+Web arayüzü `/app/` üzerinden yayınlanır. Hesaplar ve API mevcut Glassly
+uygulama Worker’ı ve mevcut D1 üzerinde kalır. Eski adres, Google girişi
+ve mevcut kurulumlar için korunur. Yeni D1’e veri aktarımı bu aşamanın
+kapsamında değildir.

@@ -1,4 +1,4 @@
-body{background:radial-gradient(ellipse 75% 450px at 15% 0,#d6d2ff,transparent),var(--bg);font-size:17px;line-height:1.7}
+body{background:radial-gradient(ellipse 75% 450px at 15% 0,#d0e2e2,transparent),var(--bg);font-size:17px;line-height:1.7}
 header,main,footer{width:min(100% - 36px,760px);margin:auto}
 header,footer,.actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 header,footer{padding:24px 0;font-size:15px}
@@ -8,7 +8,7 @@ h1,h2{letter-spacing:-.04em;line-height:1.13;text-wrap:balance}
 h1{font-size:clamp(34px,6vw,54px);margin:16px 0 26px}
 h2{margin:40px 0 16px;font-size:26px}
 p,td{color:var(--text-2)}
-a,small{color:#4536ae;font-weight:600;text-underline-offset:4px}
+a,small{color:#145c62;font-weight:600;text-underline-offset:4px}
 blockquote,.box,table,aside a{background:var(--glass-strong);border-radius:16px;margin:24px 0;padding:22px}
 blockquote{border-left:4px solid var(--accent)}
 table{width:100%;border-spacing:0;text-align:left;padding:8px;font-size:16px}
@@ -18,7 +18,7 @@ aside a{display:block;text-decoration:none;margin:12px 0}
 aside a:hover{background:white;text-decoration:underline}
 textarea,select{display:block;width:100%;background:white;border:1px solid #a9afc9;border-radius:10px;padding:12px;margin:8px 0 16px;resize:vertical}
 label{font-weight:600}
-button{background:#493abf;color:white;border:0;border-radius:12px;padding:10px 16px;cursor:pointer}
-button+button{background:#e9e6ff;color:#372c94}
+button{background:#145c62;color:white;border:0;border-radius:12px;padding:10px 16px;cursor:pointer}
+button+button{background:#ddebea;color:#145c62}
 .actions{justify-content:flex-start}
 #status{margin-bottom:10px}

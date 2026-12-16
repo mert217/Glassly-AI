@@ -8,5 +8,5 @@
     "allowNavigation": ["glassly.biz", "*.glassly.biz"],
     "errorPath": "offline.html"
   },
-  "android": { "backgroundColor": "#eef1f8", "allowMixedContent": false }
+  "android": { "backgroundColor": "#faf7f2", "allowMixedContent": false }
 }

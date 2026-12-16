@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const DEFAULTS = {
-  theme: 'system',          // system | aurora | frost
+  theme: 'aurora',          // system | aurora | frost
   accent: 'iris',           // iris | lagoon | ember | moss | rose
   blur: 28,
   motion: true,

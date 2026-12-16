@@ -1076,9 +1076,9 @@ async function showTab(tab) {
     body.innerHTML = close + '<h3>Geliştirici</h3><p class="sub">Yükleniyor…</p>';
     renderDevTab();
   } else if (tab === 'look') {
-    const accents = { iris: ['#8b7bff', '#47c6ff'], lagoon: ['#24d6c1', '#3a7dff'], ember: ['#ff9a4d', '#ff4d8d'], moss: ['#8be38f', '#1fb3a3'], rose: ['#ff7ac6', '#9f7bff'] };
+    const accents = { iris: ['#a44724', '#b4512a'], lagoon: ['#24d6c1', '#3a7dff'], ember: ['#ff9a4d', '#ff4d8d'], moss: ['#8be38f', '#1fb3a3'], rose: ['#ff7ac6', '#9f7bff'] };
     body.innerHTML = `${close}<h3>Görünüm</h3><p class="sub">Glassly'nin camını kendine göre ayarla.</p>
-      <div class="theme-cards">${[['aurora', 'Aurora', 'Koyu'], ['frost', 'Frost', 'Açık'], ['system', 'Sistem', 'Otomatik']].map(([id, n, s]) => `<button class="theme-card ${c.theme === id ? 'on' : ''}" data-theme-set="${id}"><div class="pv ${id}"></div><b>${n}</b> <span class="dim">${s}</span></button>`).join('')}</div>
+      <div class="theme-cards">${[['aurora', 'Koyu', 'Kömür'], ['frost', 'Açık', 'Krem'], ['system', 'Sistem', 'Otomatik']].map(([id, n, s]) => `<button class="theme-card ${c.theme === id ? 'on' : ''}" data-theme-set="${id}"><div class="pv ${id}"></div><b>${n}</b> <span class="dim">${s}</span></button>`).join('')}</div>
       <div class="row"><div class="l"><b>Vurgu rengi</b><span>Düğmeler, seçimler ve ışık kümeleri</span></div>
         <div class="swatches">${Object.entries(accents).map(([id, [a, b]]) => `<button class="swatch ${c.accent === id ? 'on' : ''}" data-accent-set="${id}" style="background:linear-gradient(135deg,${a},${b})" aria-label="${id}"></button>`).join('')}</div></div>
       <div class="row"><div class="l"><b>Cam bulanıklığı</b><span>Panellerin ne kadar buzlu görüneceği</span></div><input type="range" min="0" max="48" value="${c.blur ?? 28}" id="blurRange" /></div>
@@ -1374,7 +1374,7 @@ function cycleTheme() {
   const order = ['aurora', 'frost', 'system'];
   const next = order[(order.indexOf(state.cfg.theme || 'system') + 1) % order.length];
   setCfg('theme', next).then(applyTheme);
-  toast('Tema: ' + { aurora: 'Aurora (koyu)', frost: 'Frost (açık)', system: 'Sistem' }[next]);
+  toast('Tema: ' + { aurora: 'Koyu', frost: 'Açık', system: 'Sistem' }[next]);
 }
 
 function toggleSessions() {

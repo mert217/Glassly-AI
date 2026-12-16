@@ -58,7 +58,7 @@ assistant.on('fire', (r) => {
   send('reminder:fire', d);
 });
 engine.extraConfig = () => ({ mcp: connections.mcpConfig() });
-const accounts = new Accounts({ store, dataDir: app.getPath('userData'), engine, connections });
+const accounts = new Accounts({ store, dataDir: app.getPath('userData'), engine, connections, verify: (...args) => require('./verify')(win, ...args) });
 engine.accountKey = () => (accounts.current()?.mode === 'bulut' ? accounts.token() : '');
 engine.userName = () => accounts.current()?.name || '';
 engine.isCreator = () => { const u = accounts.current(); return !!u && (u.role === 'gelistirici' || String(u.email || '').toLowerCase() === 'ahmetmertevci@gmail.com'); };
@@ -108,7 +108,7 @@ function createWindow() {
     transparent: false,
     titleBarStyle: isMac ? 'hiddenInset' : 'hidden',
     trafficLightPosition: { x: 18, y: 18 },
-    titleBarOverlay: isMac ? false : { color: '#00000000', symbolColor: '#c9d2ff', height: 44 },
+    titleBarOverlay: isMac ? false : { color: '#00000000', symbolColor: '#d9cfc7', height: 44 },
     vibrancy: isMac ? 'under-window' : undefined,
     visualEffectState: 'active',
     backgroundMaterial: isWin ? 'acrylic' : undefined,

@@ -23,6 +23,7 @@ export function writeGuides(pub, site) {
 <meta name="description" content="${desc}">
 <link rel="canonical" href="${site}/rehber/${slug}/">
 <link rel="stylesheet" href="/assets/glass.css">
+<link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png" />
 <link rel="stylesheet" href="/assets/guide.css">
 </head>
 <body>

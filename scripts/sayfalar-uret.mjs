@@ -65,6 +65,7 @@ fs.writeFileSync(path.join(PUB, 'sitemap.xml'), `<?xml version="1.0" encoding="U
 ${[SITE + '/', ...have.map(({ l }) => urlOf(l))].map(home).join('\n')}
 ${guides.map(([slug]) => `  <url><loc>${SITE}/rehber/${slug}/</loc></url>`).join('\n')}
   <url><loc>${SITE}/gizlilik</loc><lastmod>${today}</lastmod><changefreq>yearly</changefreq><priority>0.3</priority></url>
+  <url><loc>${SITE}/kvkk/</loc></url>
   <url><loc>${SITE}/kosullar</loc><lastmod>${today}</lastmod><changefreq>yearly</changefreq><priority>0.3</priority></url>
 </urlset>
 `);

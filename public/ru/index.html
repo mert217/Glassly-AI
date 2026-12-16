@@ -196,6 +196,10 @@
     </div>
     <figure class="shot glass reveal">
       <img id="shotImg" src="/assets/desktop-ember.webp" alt="Скриншоты приложения Glassly Desktop" width="1400" height="880" fetchpriority="high" />
+      <div class="swap glass" role="group" aria-label="Masaüstü teması">
+        <button type="button" data-preview="/assets/desktop-ember-light.webp" aria-pressed="false">Açık</button>
+        <button type="button" data-preview="/assets/desktop-ember.webp" aria-pressed="true">Koyu</button>
+      </div>
     </figure>
   </div>
 
@@ -260,6 +264,14 @@
 
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
+  const preview = document.getElementById('shotImg');
+  const themeButtons = document.querySelectorAll('[data-preview]');
+  for (const button of themeButtons) {
+    button.addEventListener('click', () => {
+      preview.src = button.dataset.preview;
+      for (const option of themeButtons) option.setAttribute('aria-pressed', String(option === button));
+    });
+  }
   // İşletim sistemini tanı, uygun indirmeyi öne çıkar
   const ua = navigator.userAgent;
   const os = /Windows/i.test(ua) ? 'windows' : /Android/i.test(ua) ? 'android' : /iPhone|iPad/i.test(ua) ? '' : /Mac/i.test(ua) ? 'mac' : /Ubuntu|Debian/i.test(ua) ? 'ubuntu' : /Linux/i.test(ua) ? 'linux' : '';

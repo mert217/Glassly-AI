@@ -12,15 +12,15 @@
   let lang = ''; try { lang = localStorage.getItem(KEY) || ''; } catch {}
   const set = (c) => { try { localStorage.setItem(KEY, c); } catch {} };
   const css = document.createElement('style');
-  css.textContent = `.gl-lang{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(10,12,22,.78);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);font-family:inherit}
-.gl-lang>div{width:min(560px,100%);max-height:88vh;display:flex;flex-direction:column;gap:12px;padding:20px;border-radius:22px;background:rgba(30,34,52,.92);color:#fff;border:1px solid rgba(255,255,255,.14)}
+  css.textContent = `.gl-lang{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(34,29,27,.6);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);font-family:inherit}
+.gl-lang>div{width:min(560px,100%);max-height:88vh;display:flex;flex-direction:column;gap:12px;padding:20px;border-radius:22px;background:var(--paper,#fff);color:var(--text);border:1px solid var(--stroke)}
 .gl-lang h2{margin:0;font-size:20px}.gl-lang p{margin:0;opacity:.7;font-size:14px}
-.gl-lang input{padding:11px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;font:inherit;outline:0}
-.gl-lang .g{overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
-.gl-lang button{padding:11px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:#fff;font:inherit;cursor:pointer;text-align:start}
-.gl-lang button:hover,.gl-lang button.on{background:rgba(120,140,255,.35);border-color:rgba(160,175,255,.7)}
+.gl-lang input{padding:11px 14px;border-radius:12px;border:1px solid var(--stroke);background:var(--bg);color:inherit;font:inherit}
+.gl-lang .g{overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr));gap:8px}
+.gl-lang button{padding:11px 12px;border-radius:12px;border:1px solid var(--stroke);background:var(--bg);color:inherit;font:inherit;cursor:pointer;text-align:start}
+.gl-lang button:hover,.gl-lang button.on{background:color-mix(in srgb,var(--accent) 14%,var(--bg));border-color:var(--accent)}
 .gl-globe{position:fixed;top:10px;inset-inline-end:10px;z-index:9000;width:34px;height:34px;border-radius:50%;border:1px solid rgba(128,128,128,.35);background:rgba(128,128,128,.18);backdrop-filter:blur(8px);cursor:pointer;font-size:16px;line-height:1}
-.gl-globe.in-nav{position:static;flex:none;margin-inline:4px;width:auto;height:34px;padding:0 12px;border-radius:999px;font-size:13px;color:inherit;font-family:inherit;white-space:nowrap}`;
+.gl-globe.in-nav{position:static;flex:none;margin-inline:4px;width:auto;height:34px;padding:0 9px;border-radius:999px;font-size:13px;color:inherit;font-family:inherit;white-space:nowrap}`;
   document.head.appendChild(css);
 
   function picker(first) {
@@ -38,7 +38,7 @@
     const b = document.createElement('button'); b.className = 'gl-globe'; b.type = 'button'; b.textContent = '🌐'; b.title = 'Language'; b.setAttribute('aria-label', 'Language'); b.onclick = () => picker(false);
     // Tanıtım sayfasında menünün içine, uygulamada sağ üste koy
     const nav = document.querySelector('header.nav nav');
-    if (nav) { b.classList.add('in-nav'); b.textContent = '🌐 Language'; b.title = 'Dil / Language'; nav.insertBefore(b, nav.lastElementChild); } else document.body.appendChild(b);
+    if (nav) { b.classList.add('in-nav'); b.textContent = (STATIC || lang || document.documentElement.lang || 'tr').toUpperCase(); b.title = 'Dil / Language'; nav.insertBefore(b, nav.lastElementChild); } else document.body.appendChild(b);
   }
   function selectLanguage(code) {
     if (!L.some(([c]) => c === code)) return;

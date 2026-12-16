@@ -1,8 +1,11 @@
 'use strict';
 const { BrowserWindow } = require('electron');
 
-module.exports = function verify(parent, action, needsCode = false) {
-  const url = new URL('https://ai.glassly.biz/desktop-verify/');
+module.exports = function verify(parent, action, needsCode = false, origin = 'https://glassly.biz') {
+  if (!['https://glassly.biz', 'https://ai.glassly.biz'].includes(origin)) {
+    return Promise.reject(new Error('Glassly doğrulama adresi geçersiz.'));
+  }
+  const url = new URL('/desktop-verify/', origin);
   if (action) url.searchParams.set('action', action);
   if (needsCode) url.searchParams.set('email', '1');
   return new Promise((resolve, reject) => {

@@ -1,15 +1,13 @@
-// Statik dosyaları Cloudflare sunar. Eski istemciler için yalnızca yönlendirme yap.
+// The public site owns the apex; its app and API share the same origin.
 export default {
   fetch(request, env) {
     const url = new URL(request.url);
-    if (/^\/app(\/|$)/.test(url.pathname)) {
-      const target = new URL('https://ai.glassly.biz/');
-      if (url.pathname !== '/app' && url.pathname !== '/app/') target.pathname = url.pathname;
-      target.search = url.search;
-      return Response.redirect(target, 302);
+    if (url.pathname === '/app' && ['GET', 'HEAD'].includes(request.method)) {
+      url.pathname = '/app/';
+      return Response.redirect(url, 308);
     }
-    // HTTP yönlendirmesi eski masaüstü istemcilerinde POST ve başlıkları kaybedebilir.
-    if (/^\/(api|auth|admin|connect|v1|health)(\/|$)/.test(url.pathname)) {
+    if (/^\/(app|api|auth|admin|connect|v1|health|desktop-verify)(\/|$)/.test(url.pathname)) {
+      // Forward the original request, including OAuth callbacks, streaming and authorization.
       return env.APP.fetch(request);
     }
     return env.ASSETS.fetch(request);

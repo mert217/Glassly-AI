@@ -100,7 +100,7 @@ class Accounts {
     const url = this.engine.cloudConfig().url;
     return url ? url.replace(/\/v1$/, '') : '';
   }
-  usesGlasslyVerification() { return this.remoteBase() === 'https://ai.glassly.biz'; }
+  usesGlasslyVerification() { return ['https://glassly.biz', 'https://ai.glassly.biz'].includes(this.remoteBase()); }
   mode() { return this.remoteBase() ? 'bulut' : 'yerel'; }
   token() { return this.connections.secret('account-token')?.token || ''; }
   current() {
@@ -181,10 +181,10 @@ class Accounts {
     if (this.mode() === 'bulut') {
       const body = { name: cleanName(name), email: normEmail(email), password };
       if (this.usesGlasslyVerification()) {
-        const { turnstileToken } = await this.verify('signup');
+        const { turnstileToken } = await this.verify('signup', false, this.remoteBase());
         const { challenge } = await this.remote('POST', '/auth/register/code', { email: body.email, turnstileToken }, false);
         body.challenge = challenge;
-        body.code = (await this.verify(null, true)).code;
+        body.code = (await this.verify(null, true, this.remoteBase())).code;
       }
       const j = await this.remote('POST', '/auth/register', body, false);
       return this.setSession(j.user, { remember, token: j.token, mode: 'bulut' });
@@ -203,12 +203,12 @@ class Accounts {
     if (this.mode() === 'bulut') {
       const body = { email: normEmail(email), password };
       if (this.usesGlasslyVerification()) {
-        body.turnstileToken = (await this.verify('login')).turnstileToken;
+        body.turnstileToken = (await this.verify('login', false, this.remoteBase())).turnstileToken;
         body.emailCodeLogin = true;
       }
       let j = await this.remote('POST', '/auth/login', body, false);
       if (j.challenge && body.emailCodeLogin) {
-        const verification = await this.verify('login', true);
+        const verification = await this.verify('login', true, this.remoteBase());
         j = await this.remote('POST', '/auth/login', { ...body, ...verification, challenge: j.challenge }, false);
       }
       return this.setSession(j.user, { remember, token: j.token, mode: 'bulut' });
@@ -236,10 +236,10 @@ class Accounts {
       let j;
       try {
         const body = { id_token: g.id_token, access_token: g.access_token };
-        if (this.usesGlasslyVerification()) body.turnstileToken = (await this.verify('login')).turnstileToken;
+        if (this.usesGlasslyVerification()) body.turnstileToken = (await this.verify('login', false, this.remoteBase())).turnstileToken;
         j = await this.remote('POST', '/auth/google', body, false);
         if (j.challenge) {
-          const { code } = await this.verify(null, true);
+          const { code } = await this.verify(null, true, this.remoteBase());
           j = await this.remote('POST', '/auth/google/verify', { challenge: j.challenge, code }, false);
         }
       }

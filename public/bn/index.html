@@ -134,8 +134,9 @@
 
   .dl { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-top: 36px; }
   .dl a { display: flex; flex-direction: column; gap: 4px; padding: 20px; text-decoration: none; transition: transform .2s var(--ease), border-color .2s; }
-  .dl a:hover { transform: translateY(-3px); border-color: var(--stroke-hi); }
-  .dl a.me { border-color: color-mix(in srgb, var(--accent) 65%, transparent); box-shadow: var(--shadow), 0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent); }
+  .dl a.me { border-top-color: var(--accent); }
+  .dl a:hover { transform: translateY(-3px); border-top-color: var(--accent); }
+  .dl a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   .dl b { font-size: 16px; } .dl span { color: var(--muted); font-size: 13px; }
   .dl .tag { align-self: flex-start; margin-top: 10px; font-size: 12px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--stroke); color: var(--text-2); }
   .note { margin-top: 18px; color: var(--muted); font-size: 13.5px; }
@@ -240,8 +241,7 @@
 
   <section id="indir">
     <div class="wrap">
-      <div class="kicker reveal">Downloader</div>
-      <h2 class="reveal">আপনার কম্পিউটারে Glassly ইনস্টল করুন</h2>
+      <h2 class="reveal">Downloader</h2>
       <p class="sub reveal">ডেস্কটপ অ্যাপ্লিকেশন আপনার ফাইল, টার্মিনাল এবং ইমেলের সাথে কাজ করতে পারে. আপনি আপনার ব্রাউজার অ্যাকাউন্ট দিয়ে লগ ইন করতে পারেন.</p>
       <div class="dl" id="dl">
         <a class="glass reveal" data-os="windows" href="https://github.com/mert217/Glassly-AI/releases/latest/download/Glassly-Setup.exe"><b>Windows</b><span>উইন্ডোজ ১০ ও ১১</span><em class="tag">.exe</em></a>

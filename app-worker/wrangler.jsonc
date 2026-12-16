@@ -1,0 +1,18 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "glassly-app",
+  "main": "src/index.js",
+  "compatibility_date": "2026-05-01",
+  "compatibility_flags": ["nodejs_compat", "enable_request_signal"],
+  "observability": {"enabled": true},
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/", "/robots.txt", "/api/*", "/auth/*", "/connect/*", "/admin/*", "/v1/*", "/v1", "/health"]
+  },
+  "d1_databases": [{"binding": "DB", "database_name": "glassly-db", "database_id": "00000000-0000-0000-0000-000000000000"}],
+  "ai": {"binding": "AI"},
+  "workers_dev": true,
+  "keep_vars": true
+}

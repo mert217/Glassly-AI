@@ -1,0 +1,9 @@
+node_modules/
+.wrangler/
+.dev.vars
+
+server/config.json
+server/.env
+server/data/
+
+.wrangler.glassly-live.json

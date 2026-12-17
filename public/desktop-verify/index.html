@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="tr" data-theme="frost">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Glassly · Hesap doğrulama</title>
+<link rel="stylesheet" href="/assets/glass.css">
+<style>
+body { padding: 24px; background: #faf7f2; color: #252321; }
+h1 { font: 32px Georgia, serif; margin: 18px 0; }
+form { display: grid; gap: 14px; }
+input, button { padding: 10px; border: 1px solid #dbd2ca; border-radius: 8px; }
+button { background: #a44724; color: white; }
+[hidden] { display: none; }
+</style>
+</head>
+<body>
+<img src="/assets/logo.svg" width="32" height="32" alt="Glassly">
+<h1>Hesap doğrulama</h1>
+<form>
+<label id="emailCode" hidden>E-postana gelen 6 haneli kod <input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6"></label>
+<div id="robot"></div>
+<p id="status" role="status"></p>
+<button disabled>Devam et</button>
+</form>
+<script src="verify.js"></script>
+</body></html>

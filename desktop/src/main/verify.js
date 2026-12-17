@@ -2,7 +2,7 @@
 const { BrowserWindow } = require('electron');
 
 module.exports = function verify(parent, action, needsCode = false) {
-  const url = new URL('https://ai.glassly.biz/desktop-verify/');
+  const url = new URL('https://glassly.biz/desktop-verify/');
   if (action) url.searchParams.set('action', action);
   if (needsCode) url.searchParams.set('email', '1');
   return new Promise((resolve, reject) => {

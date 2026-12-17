@@ -100,7 +100,7 @@ class Accounts {
     const url = this.engine.cloudConfig().url;
     return url ? url.replace(/\/v1$/, '') : '';
   }
-  usesGlasslyVerification() { return this.remoteBase() === 'https://ai.glassly.biz'; }
+  usesGlasslyVerification() { return ['https://glassly.biz', 'https://ai.glassly.biz'].includes(this.remoteBase()); }
   mode() { return this.remoteBase() ? 'bulut' : 'yerel'; }
   token() { return this.connections.secret('account-token')?.token || ''; }
   current() {

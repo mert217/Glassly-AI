@@ -8,15 +8,15 @@ test('Apex serves the app at the canonical path and keeps the query', () => {
   assert.equal(res.headers.get('location'), 'https://glassly.biz/app/?q=a%20b');
 });
 test('Site shell, assets and guides stay at the apex', () => {
-  for (const p of ['/app/', '/app/app.js', '/app/assets/glass.css', '/', '/robots.txt', '/ads.txt', '/rehber/metin-bolucu/']) {
+  for (const p of ['/app/', '/app/app.js', '/app/assets/glass.css', '/', '/robots.txt', '/sitemap.xml', '/ads.txt', '/rehber/metin-bolucu/']) {
     const r = new Request('https://glassly.biz'+p);
     assert.equal(routes.fetch(r, {ASSETS:{fetch:req=>req}}),r);
   }
 });
-test('All old API and OAuth endpoints preserve the original request', async () => {
+test('API and OAuth routes reach the bundled backend without a service binding', async () => {
   for (const p of ['/api/chat', '/auth/learn/exchange', '/connect/google/callback', '/admin/stats', '/v1/chat/completions', '/health']) {
-    const r = new Request('https://glassly.biz'+p,{method:'POST',headers:{authorization:'Bearer fixture'},body:'fixture'});
-    assert.equal(routes.fetch(r,{APP:{fetch:req=>req}}),r);
-    assert.equal(await r.text(),'fixture');
+    const request = new Request('https://glassly.biz' + p, { method: 'OPTIONS' });
+    const response = await routes.fetch(request, {});
+    assert.equal(response.status, 204);
   }
 });

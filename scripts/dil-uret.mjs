@@ -1,7 +1,7 @@
 // Tüm diller için arayüz çevirisini bir kez üretir ve lang/<dil>.json dosyalarına yazar.
 // Kullanım:   node scripts/dil-uret.mjs                 (hepsi)
 //             node scripts/dil-uret.mjs de,fr           (sadece seçilenler)
-//             node scripts/dil-uret.mjs --site https://ai.glassly.biz
+//             node scripts/dil-uret.mjs --site https://glassly.biz
 // Önce siteyi yayınla (wrangler deploy): çeviriyi sitedeki /api/translate ucundan alır.
 // en.json değişince bunu tekrar çalıştır.
 import fs from 'node:fs';
@@ -9,7 +9,7 @@ import path from 'node:path';
 
 const args = process.argv.slice(2);
 const si = args.indexOf('--site');
-const SITE = (si >= 0 ? args[si + 1] : 'https://ai.glassly.biz').replace(/\/$/, '');
+const SITE = (si >= 0 ? args[si + 1] : 'https://glassly.biz').replace(/\/$/, '');
 const only = args.filter((a, i) => !a.startsWith('--') && args[i - 1] !== '--site')[0]?.split(',').filter(Boolean);
 const DIR = path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'lang');
 const CODES = ['de', 'es', 'fr', 'it', 'pt', 'ru', 'uk', 'pl', 'nl', 'sv', 'cs', 'ro', 'hu', 'el', 'az', 'ar', 'fa', 'he', 'hi', 'bn', 'id', 'ms', 'vi', 'th', 'ja', 'ko', 'zh-CN', 'zh-TW'];

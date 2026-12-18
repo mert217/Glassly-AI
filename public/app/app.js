@@ -709,7 +709,6 @@ $('#connList').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-conn]'); if (!b) return;
   const k = b.dataset.conn; b.disabled = true;
   try {
-    if (k === 'google-on' && location.hostname === 'glassly.biz') { location.href = 'https://ai.glassly.biz/app/?legacy-connect=1'; return; }
     if (k === 'google-on') { const j = await api('POST', '/api/connections/google/start'); location.href = j.url; return; }
     if (k === 'google-off') { await api('DELETE', '/api/connections/google'); toast('Google bağlantısı kesildi'); }
     if (k === 'gh-off') { await api('DELETE', '/api/connections/github'); toast('GitHub bağlantısı kesildi'); }

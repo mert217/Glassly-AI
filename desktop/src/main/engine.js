@@ -154,7 +154,8 @@ class Engine extends EventEmitter {
     let file = {};
     try { file = JSON.parse(fs.readFileSync(path.join(this.resourcesDir, 'cloud.json'), 'utf8')); } catch { /* yok */ }
     const user = this.store.get('cloud') || {};
-    const url = (process.env.GLASSLY_CLOUD_URL || user.url || file.url || '').trim().replace(/\/$/, '');
+    const configuredUrl = (process.env.GLASSLY_CLOUD_URL || user.url || file.url || '').trim().replace(/\/$/, '');
+    const url = configuredUrl === 'https://ai.glassly.biz/v1' ? 'https://glassly.biz/v1' : configuredUrl;
     const key = process.env.GLASSLY_CLOUD_KEY || user.key || (this.accountKey && this.accountKey()) || file.key || '';
     return { url, key, name: file.name || 'Glassly Bulut' };
   }

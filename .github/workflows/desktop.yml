@@ -11,6 +11,10 @@ on:
         description: 'Sürüm etiketi (ör. v0.2.0)'
         required: true
         default: 'v0.1.0'
+      publish:
+        description: 'Paketleri GitHub sürümünde yayınla'
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -61,6 +65,7 @@ jobs:
           if-no-files-found: ignore
 
   release:
+    if: github.event_name != 'workflow_dispatch' || inputs.publish
     needs: build
     runs-on: ubuntu-latest
     steps:

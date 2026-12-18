@@ -11,6 +11,10 @@ on:
         description: 'Sürüm etiketi (ör. v0.2.0)'
         required: true
         default: 'v0.1.1'
+      publish:
+        description: 'Paketleri GitHub sürümünde yayınla'
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -57,12 +61,23 @@ jobs:
             echo "$KS_B64" | base64 -d > glassly.p12
             "$BT/apksigner" sign --ks glassly.p12 --ks-type PKCS12 --ks-pass env:KS_PASS --out Glassly.apk aligned.apk
           else
+            if [ "${{ github.event_name == 'workflow_dispatch' && !inputs.publish }}" = "true" ]; then
+              echo "Güncelleme paketini hazırlamak için Android sürüm imzası gerekli." >&2
+              exit 1
+            fi
             keytool -genkeypair -keystore tmp.jks -storepass android -keypass android -alias g -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Glassly"
             "$BT/apksigner" sign --ks tmp.jks --ks-pass pass:android --out Glassly.apk aligned.apk
           fi
           "$BT/apksigner" verify --print-certs Glassly.apk | head -3
           ls -la Glassly.apk
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && !inputs.publish
+        with:
+          name: glassly-android
+          path: mobile/Glassly.apk
+          if-no-files-found: error
       - uses: softprops/action-gh-release@v2
+        if: github.event_name != 'workflow_dispatch' || inputs.publish
         with:
           tag_name: ${{ github.event.inputs.tag || github.ref_name }}
           files: mobile/Glassly.apk
